@@ -122,12 +122,20 @@ class KategoriOut(BaseModel):
     aktif: bool
 
 
+FotoUrl = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=500),
+    AfterValidator(_tanpa_nul),
+]
+
+
 class ProdukBuat(BaseModel):
     nama: _teks(120)
     kategori_id: IdInt
     harga: Harga
     stok: Stok = 0
     stok_minimum: Stok = 0
+    foto_url: FotoUrl | None = None
     aktif: bool = True
 
 
@@ -138,6 +146,7 @@ class ProdukUbah(BaseModel):
     kategori_id: IdInt
     harga: Harga
     stok_minimum: Stok
+    foto_url: FotoUrl | None = None
     aktif: bool
 
 
@@ -149,6 +158,7 @@ class ProdukOut(BaseModel):
     harga: int
     stok: int
     stok_minimum: int
+    foto_url: str | None = None
     aktif: bool
 
 

@@ -123,6 +123,12 @@ class _ResponsiveProducts implements ProdukService {
   }) async => throw StateError('not used');
   @override
   Future<List<MutasiStok>> listStockMovements(int id) async => const [];
+  @override
+  Future<Produk> uploadProductPhoto(int id, String filePath) async =>
+      throw StateError('not used');
+  @override
+  Future<Produk> deleteProductPhoto(int id) async =>
+      throw StateError('not used');
 }
 
 class _ResponsiveServices implements JasaService {

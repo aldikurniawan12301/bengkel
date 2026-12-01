@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/app_switch.dart';
 import '../../core/widgets/blue_header.dart';
 import '../../data/models/jasa.dart';
 import '../../data/models/kerusakan.dart';
 import '../../data/models/produk.dart';
 import '../../services/service_interfaces.dart';
-import '../../core/widgets/app_scaffold.dart';
 
 class DamageFormScreen extends StatefulWidget {
   const DamageFormScreen({super.key, this.damage});
@@ -170,7 +172,7 @@ class _DamageFormScreenState extends State<DamageFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppScaffold(
     backgroundColor: AppColors.background,
     body: Column(
       children: [
@@ -181,66 +183,128 @@ class _DamageFormScreenState extends State<DamageFormScreen> {
         ),
         Expanded(
           child: ListView(
-            padding: AppSpacing.pageInsets,
+            padding: AppInsets.page(
+              context,
+              top: AppSpacing.contentTopGap,
+              bottom: AppSpacing.xl,
+            ),
             children: [
-              TextField(
-                controller: _code,
-                decoration: const InputDecoration(labelText: 'Kode'),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _name,
-                decoration: const InputDecoration(labelText: 'Nama Kerusakan'),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              DropdownButtonFormField<String>(
-                initialValue: _urgency,
-                items: const [
-                  DropdownMenuItem(value: 'rendah', child: Text('Rendah')),
-                  DropdownMenuItem(value: 'sedang', child: Text('Sedang')),
-                  DropdownMenuItem(value: 'tinggi', child: Text('Tinggi')),
-                ],
-                onChanged: (v) => setState(() => _urgency = v ?? 'sedang'),
-                decoration: const InputDecoration(labelText: 'Urgensi'),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _solution,
-                decoration: const InputDecoration(labelText: 'Solusi'),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _minutes,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Estimasi Waktu (menit)',
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: AppColors.cardShadow,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              AppButton.tonal(
-                label: 'Pilih Komponen dan Jasa',
-                icon: AppIcons.tune,
-                onPressed: _pickRelated,
-              ),
-              for (final item in _components)
-                Text(
-                  '${item.nama} · Rp${item.harga}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                padding: AppSpacing.cardInsets,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _code,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Kode'),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextField(
+                      controller: _name,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama Kerusakan',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    DropdownButtonFormField<String>(
+                      initialValue: _urgency,
+                      icon: const Icon(
+                        AppIcons.keyboardArrowDownRounded,
+                        color: AppColors.textMuted,
+                        size: 20,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'rendah',
+                          child: Text('Rendah'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'sedang',
+                          child: Text('Sedang'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'tinggi',
+                          child: Text('Tinggi'),
+                        ),
+                      ],
+                      onChanged: (v) =>
+                          setState(() => _urgency = v ?? 'sedang'),
+                      decoration: const InputDecoration(labelText: 'Urgensi'),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextField(
+                      controller: _solution,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: const InputDecoration(labelText: 'Solusi'),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextField(
+                      controller: _minutes,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Estimasi Waktu (menit)',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppButton.tonal(
+                      label: 'Pilih Komponen dan Jasa',
+                      icon: AppIcons.tune,
+                      onPressed: _pickRelated,
+                    ),
+                    if (_components.isNotEmpty || _services.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          for (final item in _components)
+                            Chip(
+                              label: Text(
+                                '${item.nama} · ${formatRupiah(item.harga)}',
+                                style: AppText.bodySmall,
+                              ),
+                              backgroundColor: AppColors.surfaceRaised,
+                              side: const BorderSide(color: AppColors.border),
+                            ),
+                          for (final item in _services)
+                            Chip(
+                              label: Text(
+                                '${item.nama} · ${formatRupiah(item.harga)}',
+                                style: AppText.bodySmall,
+                              ),
+                              backgroundColor: AppColors.primarySoft,
+                              side: BorderSide(
+                                color: AppColors.primary.withValues(alpha: 0.2),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    const Divider(),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text('Aktif', style: AppText.body),
+                        ),
+                        AppSwitch(
+                          value: _active,
+                          onChanged: (value) => setState(() => _active = value),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              for (final item in _services)
-                Text(
-                  '${item.nama} · Rp${item.harga}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: [
-                  const Expanded(child: Text('Aktif')),
-                  AppSwitch(
-                    value: _active,
-                    onChanged: (value) => setState(() => _active = value),
-                  ),
-                ],
               ),
               const SizedBox(height: AppSpacing.xl),
               AppButton.primary(
@@ -248,7 +312,8 @@ class _DamageFormScreenState extends State<DamageFormScreen> {
                 loading: _loading,
                 onPressed: _loading ? null : _save,
               ),
-              if (widget.damage != null)
+              if (widget.damage != null) ...[
+                const SizedBox(height: AppSpacing.sm),
                 TextButton(
                   onPressed: _deactivate,
                   child: const Text(
@@ -256,6 +321,7 @@ class _DamageFormScreenState extends State<DamageFormScreen> {
                     style: TextStyle(color: AppColors.danger),
                   ),
                 ),
+              ],
             ],
           ),
         ),
@@ -302,6 +368,7 @@ class _RelatedPickerState extends State<_RelatedPicker> {
             ),
             onChanged: (value) => setState(() => _query = value),
           ),
+          const SizedBox(height: AppSpacing.sm),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -337,6 +404,7 @@ class _RelatedPickerState extends State<_RelatedPicker> {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.sm),
           AppButton.primary(
             label: 'Pilih',
             onPressed: () =>

@@ -8,24 +8,14 @@ abstract final class AppSystemUi {
       DeviceOrientation.portraitUp,
     ]);
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: AppColors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: AppColors.background,
-        systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarDividerColor: AppColors.transparent,
-        systemNavigationBarContrastEnforced: false,
-      ),
-    );
+    SystemChrome.setSystemUIOverlayStyle(overlayStyle);
   }
 
   static const overlayStyle = SystemUiOverlayStyle(
     statusBarColor: AppColors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
-    systemNavigationBarColor: AppColors.background,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: AppColors.surface,
     systemNavigationBarIconBrightness: Brightness.dark,
     systemNavigationBarDividerColor: AppColors.transparent,
     systemNavigationBarContrastEnforced: false,

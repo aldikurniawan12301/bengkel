@@ -40,3 +40,4 @@ def pastikan_skema(mesin) -> None:
                 "WHERE status = 'final' AND waktu_final IS NULL"
             )
         )
+        conn.execute(text("ALTER TABLE produk ADD COLUMN IF NOT EXISTS foto_url VARCHAR(500)"))

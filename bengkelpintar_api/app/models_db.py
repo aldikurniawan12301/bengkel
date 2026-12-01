@@ -65,6 +65,7 @@ class Produk(Base):
     harga: Mapped[int] = mapped_column(Integer)
     stok: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     stok_minimum: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    foto_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
     kategori: Mapped[Kategori] = relationship()

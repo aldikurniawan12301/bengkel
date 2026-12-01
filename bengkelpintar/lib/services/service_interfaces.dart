@@ -41,6 +41,8 @@ abstract interface class ProdukService {
     required String alasan,
   });
   Future<List<MutasiStok>> listStockMovements(int id);
+  Future<Produk> uploadProductPhoto(int id, String filePath);
+  Future<Produk> deleteProductPhoto(int id);
 }
 
 abstract interface class JasaService {

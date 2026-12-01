@@ -4,8 +4,9 @@ import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
-import 'circle_icon_button.dart';
 
+/// Sapaan + ringkasan statistik. Dipasang di dalam daftar yang bisa di-scroll,
+/// jadi tidak menempel di atas layar.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
@@ -23,88 +24,108 @@ class HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.paddingOf(context);
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final firstName = name.trim().split(RegExp(r'\s+')).first;
     final initial = firstName.isEmpty ? '?' : firstName[0].toUpperCase();
-    return Container(
-      height:
-          AppSpacing.headerH1 +
-          (textScale > 1
-              ? AppSpacing.homeStatLargeTextHeight - AppSpacing.homeStatHeight
-              : 0),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.gradientEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(AppSpacing.radiusHeader),
-          bottomRight: Radius.circular(AppSpacing.radiusHeader),
-        ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.pageMargin + media.left,
+        media.top + AppSpacing.lg,
+        AppSpacing.pageMargin + media.right,
+        0,
       ),
-      child: Stack(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.pageMargin + media.left,
-              media.top + AppSpacing.sm,
-              AppSpacing.pageMargin + media.right,
-              AppSpacing.sm,
-            ),
-            child: Column(
-              children: [
-                Row(
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  initial,
+                  style: AppText.heading.copyWith(color: AppColors.surface),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      radius: AppSpacing.circleSmall / 2,
-                      backgroundColor: AppColors.primaryMuted,
-                      child: Text(
-                        initial,
-                        style: AppText.title.copyWith(color: AppColors.surface),
-                      ),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.heading,
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.heading.copyWith(
-                              color: AppColors.surface,
-                            ),
-                          ),
-                          Text(
-                            role,
-                            style: AppText.body.copyWith(
-                              color: AppColors.surface.withValues(alpha: 0.82),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    CircleIconButton(
-                      icon: AppIcons.notifications,
-                      onPressed: onNotifications,
-                      tooltip: 'Notifikasi',
-                      onHeader: true,
+                    Text(
+                      role,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodySmall,
                     ),
                   ],
                 ),
-                if (stats.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    children: [for (final stat in stats) Expanded(child: stat)],
+              ),
+              IconButton(
+                onPressed: onNotifications,
+                tooltip: 'Notifikasi',
+                icon: const Icon(
+                  AppIcons.notifications,
+                  size: AppSpacing.iconSmall,
+                   color: AppColors.textTitle,
+                ),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                   backgroundColor: AppColors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                     side: const BorderSide(color: AppColors.border),
                   ),
-                ],
-              ],
-            ),
+                ),
+              ),
+            ],
           ),
+          if (stats.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                border: Border.all(color: AppColors.border),
+                boxShadow: AppColors.cardShadow,
+              ),
+              child: _grid(),
+            ),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _grid() {
+    Widget row(int a, int b) => Row(
+      children: [
+        Expanded(child: stats[a]),
+        const SizedBox(width: AppSpacing.sm),
+        if (b < stats.length) Expanded(child: stats[b]) else const Spacer(),
+      ],
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row(0, 1),
+        if (stats.length > 2) ...[
+          const SizedBox(height: AppSpacing.sm),
+          row(2, 3),
+        ],
+      ],
     );
   }
 }

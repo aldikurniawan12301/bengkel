@@ -8,6 +8,7 @@ class Produk {
     required this.stok,
     required this.stokMinimum,
     required this.aktif,
+    this.fotoUrl,
   });
 
   final int id;
@@ -18,6 +19,7 @@ class Produk {
   final int stok;
   final int stokMinimum;
   final bool aktif;
+  final String? fotoUrl;
 
   factory Produk.fromJson(Map<String, dynamic> json) => Produk(
     id: (json['id'] as num).toInt(),
@@ -28,6 +30,7 @@ class Produk {
     stok: (json['stok'] as num).toInt(),
     stokMinimum: (json['stok_minimum'] as num).toInt(),
     aktif: json['aktif'] as bool,
+    fotoUrl: json['foto_url'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -39,5 +42,29 @@ class Produk {
     'stok': stok,
     'stok_minimum': stokMinimum,
     'aktif': aktif,
+    if (fotoUrl != null) 'foto_url': fotoUrl,
   };
+
+  Produk copyWith({
+    int? id,
+    String? nama,
+    int? kategoriId,
+    String? kategoriNama,
+    int? harga,
+    int? stok,
+    int? stokMinimum,
+    bool? aktif,
+    String? fotoUrl,
+    bool clearFotoUrl = false,
+  }) => Produk(
+    id: id ?? this.id,
+    nama: nama ?? this.nama,
+    kategoriId: kategoriId ?? this.kategoriId,
+    kategoriNama: kategoriNama ?? this.kategoriNama,
+    harga: harga ?? this.harga,
+    stok: stok ?? this.stok,
+    stokMinimum: stokMinimum ?? this.stokMinimum,
+    aktif: aktif ?? this.aktif,
+    fotoUrl: clearFotoUrl ? null : (fotoUrl ?? this.fotoUrl),
+  );
 }

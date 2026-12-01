@@ -36,7 +36,7 @@ class AppHeader extends StatelessWidget {
     final height = type == BlueHeaderType.h1
         ? AppSpacing.headerH1
         : media.top + (hasChild ? 136 : AppSpacing.headerAppBarHeight);
-    return SizedBox(
+    return Container(
       width: double.infinity,
       height:
           height +
@@ -44,102 +44,87 @@ class AppHeader extends StatelessWidget {
                   MediaQuery.textScalerOf(context).scale(1) > 1
               ? AppSpacing.headerDenseTextExtra
               : 0),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.primary, AppColors.gradientEnd],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(AppSpacing.radiusHeader),
-                  bottomRight: Radius.circular(AppSpacing.radiusHeader),
-                ),
-              ),
-            ),
-          ),
-          const Positioned.fill(
-            child: IgnorePointer(child: HeaderDecoration()),
-          ),
-          Positioned(
-            top:
-                media.top +
-                (AppSpacing.headerAppBarHeight - AppSpacing.backButtonSize) / 2,
-            left: AppSpacing.pageMargin + media.left,
-            right: AppSpacing.pageMargin + media.right,
-            height: child == null
-                ? AppSpacing.backButtonSize
-                : height - media.top - AppSpacing.sm,
-            child: child == null
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pageMargin + media.left,
+          media.top +
+              (child == null
+                  ? (AppSpacing.headerAppBarHeight -
+                            AppSpacing.backButtonSize) /
+                        2
+                  : AppSpacing.sm),
+          AppSpacing.pageMargin + media.right,
+          child == null
+              ? (AppSpacing.headerAppBarHeight - AppSpacing.backButtonSize) / 2
+              : AppSpacing.sm,
+        ),
+        child: child == null
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (onBack != null) ...[
+                    CircleIconButton(
+                      icon: AppIcons.arrowBack,
+                      onPressed: onBack,
+                      tooltip: 'Kembali',
+                      onHeader: true,
+                      medium: true,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.left,
+                      style: AppText.heading.copyWith(
+                        color: AppColors.textTitle,
+                      ),
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Flexible(
+                      child: Text(
+                        ' · $subtitle',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.bodySmall,
+                      ),
+                    ),
+                  if (action != null) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    action!,
+                  ],
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      if (onBack != null) ...[
-                        CircleIconButton(
-                          icon: AppIcons.arrowBack,
-                          onPressed: onBack,
-                          tooltip: 'Kembali',
-                          onHeader: true,
-                          medium: true,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                      ],
                       Expanded(
                         child: Text(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.left,
-                          style: AppText.heading.copyWith(
-                            color: AppColors.surface,
-                          ),
+                            style: AppText.heading.copyWith(
+                              color: AppColors.textTitle,
+                            ),
                         ),
                       ),
-                      if (subtitle != null)
-                        Flexible(
-                          child: Text(
-                            ' · $subtitle',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.bodySmall.copyWith(
-                              color: AppColors.surface.withValues(alpha: 0.82),
-                            ),
-                          ),
-                        ),
-                      if (action != null) ...[
-                        const SizedBox(width: AppSpacing.sm),
-                        action!,
-                      ],
-                    ],
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.heading.copyWith(
-                                color: AppColors.surface,
-                              ),
-                            ),
-                          ),
-                          ?action,
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      child!,
+                      ?action,
                     ],
                   ),
-          ),
-        ],
+                  const SizedBox(height: AppSpacing.xs),
+                  child!,
+                ],
+              ),
       ),
     );
   }

@@ -89,7 +89,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
     await tester.pump(const Duration(milliseconds: 10));
 
-    expect(find.text('Selamat datang kembali'), findsOneWidget);
+    expect(find.text('Masuk ke BengkelPintar'), findsOneWidget);
   });
 
   testWidgets('Splash dengan sesi menuju Beranda', (tester) async {

@@ -1,28 +1,25 @@
 import 'package:flutter/material.dart';
-
-import '../../core/theme/app_icons.dart';
-
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_routes.dart';
+import '../../core/navigation/home_menu_config.dart';
+import '../../core/role/role_provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_chip.dart';
-import '../../core/widgets/blue_header.dart';
-
 import '../../core/widgets/app_horizontal_chip_list.dart';
+import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/blue_header.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/floating_nav_bar.dart';
 import '../../core/widgets/list_card.dart';
 import '../../core/widgets/loading_skeleton.dart';
-import '../../core/widgets/circle_icon_button.dart';
 import '../../data/models/riwayat_diagnosis.dart';
 import '../../services/service_interfaces.dart';
-import '../../core/navigation/home_menu_config.dart';
-import '../../core/role/role_provider.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -33,6 +30,7 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   late Future<List<RiwayatDiagnosis>> _future;
   int _tab = 0;
+
   @override
   void initState() {
     super.initState();
@@ -43,13 +41,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final role = context.read<RoleProvider?>()?.role ?? UserRole.mechanic;
     final nav = HomeMenuConfig.bottomNavigationFor(role);
+    final navIndex = nav.indexWhere((item) => item.route == AppRoutes.history);
+    final showBottomNav = navIndex >= 0;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
           Column(
             children: [
-              BlueHeader(title: 'Riwayat Diagnosis', type: BlueHeaderType.h4),
+              BlueHeader(
+                title: 'Riwayat Diagnosis',
+                type: BlueHeaderType.h4,
+                onBack: showBottomNav
+                    ? null
+                    : () => Navigator.maybePop(context),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.pageMargin,
@@ -81,7 +88,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   future: _future,
                   builder: (context, snap) {
                     if (snap.connectionState == ConnectionState.waiting) {
-                      return const LoadingSkeleton();
+                      return const Padding(
+                        padding: EdgeInsets.all(AppSpacing.pageMargin),
+                        child: LoadingSkeleton(),
+                      );
                     }
                     if (snap.hasError) {
                       return ErrorState(
@@ -97,7 +107,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     if (list.isEmpty) {
                       return const EmptyState(
                         title: 'Belum ada riwayat diagnosis',
-                        message: 'Mulai diagnosis pertama Anda dari tombol di tengah.',
+                        message: 'Mulai diagnosis pertama Anda dari tombol Diagnosis.',
                       );
                     }
                     final now = DateTime(2026, 10, 24, 10, 15);
@@ -115,11 +125,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     if (filtered.isEmpty) {
                       return const EmptyState(
                         title: 'Belum ada riwayat diagnosis',
-                        message: 'Mulai diagnosis pertama Anda dari tombol di tengah.',
+                        message: 'Tidak ada riwayat pada rentang waktu ini.',
                       );
                     }
                     return ListView(
-                      padding: const EdgeInsets.all(AppSpacing.pageMargin),
+                      padding: AppInsets.page(
+                        context,
+                        top: AppSpacing.md,
+                        bottom: showBottomNav
+                            ? AppSpacing.bottomBarClearance +
+                                  MediaQuery.paddingOf(context).bottom
+                            : AppInsets.bottom(context, extra: AppSpacing.xl),
+                      ),
                       children: [
                         for (final item in filtered)
                           Padding(
@@ -130,18 +147,47 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               title: item.hasil.kerusakanUtama.nama,
                               subtitle:
                                   '${formatTanggalIndonesia(item.waktu)} · ${item.penggunaNama}',
-                              trailing: Text(
-                                '${(item.keyakinan * 100).round()}%',
-                                style: AppText.subheading,
+                              leading: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.radiusMd,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  AppIcons.stethoscope,
+                                  color: AppColors.primary,
+                                  size: 20,
+                                ),
+                              ),
+                              trailing: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceRaised,
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.radiusSm,
+                                  ),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: Text(
+                                  '${(item.keyakinan * 100).round()}%',
+                                  style: AppText.subheading.copyWith(
+                                    color: AppColors.primary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
                               ),
                               onTap: () => Navigator.pushNamed(
                                 context,
                                 AppRoutes.historyDetail,
                                 arguments: item,
-                              ),
-                              leading: const CircleIconButton(
-                                icon: AppIcons.history,
-                                tooltip: 'Riwayat',
                               ),
                             ),
                           ),
@@ -152,19 +198,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ],
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: FloatingNavBar(
-              items: [for (final item in nav) item.label],
-              selectedIndex: 1,
-              onSelected: (index) {
-                final route = nav[index].route;
-                if (route != AppRoutes.history) {
-                  Navigator.pushReplacementNamed(context, route);
-                }
-              },
+          if (showBottomNav)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: FloatingNavBar(
+                items: [for (final item in nav) item.label],
+                selectedIndex: navIndex,
+                onSelected: (index) {
+                  final route = nav[index].route;
+                  if (route != AppRoutes.history) {
+                    Navigator.pushReplacementNamed(context, route);
+                  }
+                },
+              ),
             ),
-          ),
         ],
       ),
     );

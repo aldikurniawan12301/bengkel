@@ -51,54 +51,11 @@ class MyApp extends StatelessWidget {
                   const SplashScreen(checkSession: false),
                 );
               }
-
-              MockFailureController.global = _mockFailure;
-              User activeUser() => store.users.firstWhere(
-                (user) =>
-                    user.peran ==
-                    (roleProvider.role == UserRole.admin ? 'admin' : 'mekanik'),
-              );
-
-              return MultiProvider(
-                providers: [
-                  Provider<MockStore>.value(value: store),
-                  ChangeNotifierProvider<ServerConfig>.value(value: config),
-                  ChangeNotifierProvider<MockFailureController>.value(
-                    value: _mockFailure,
-                  ),
-                  Provider<AuthService>(create: (_) => MockAuthService(store)),
-                  Provider<ServerService>(create: (_) => MockServerService()),
-                  Provider<DiagnosisService>(
-                    create: (_) => MockDiagnosisService(store, activeUser),
-                  ),
-                  Provider<ProdukService>(
-                    create: (_) => MockProdukService(store, activeUser),
-                  ),
-                  Provider<JasaService>(
-                    create: (_) => MockJasaService(store, activeUser),
-                  ),
-                  Provider<TransaksiService>(
-                    create: (_) => MockTransaksiService(store, activeUser),
-                  ),
-                  Provider<LaporanService>(
-                    create: (_) => MockLaporanService(store, activeUser),
-                  ),
-                  Provider<PenggunaService>(
-                    create: (_) => MockPenggunaService(store, activeUser),
-                  ),
-                  Provider<KerusakanService>(
-                    create: (_) => MockKerusakanService(store, activeUser),
-                  ),
-                  Provider<KategoriService>(
-                    create: (_) => MockKategoriService(store, activeUser),
-                  ),
-                  Provider<PengaturanBengkelService>(
-                    create: (_) =>
-                        MockPengaturanBengkelService(store, activeUser),
-                  ),
-                  ChangeNotifierProvider(create: (_) => DraftCartController()),
-                ],
-                child: _app(roleProvider, const SplashScreen()),
+              return _app(
+                roleProvider,
+                const SplashScreen(),
+                store: store,
+                config: config,
               );
             },
           );
@@ -107,13 +64,103 @@ class MyApp extends StatelessWidget {
     );
   }
 
-  MaterialApp _app(RoleProvider roleProvider, Widget home) => MaterialApp(
-    title: 'BengkelPintar',
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.light,
-    home: home,
-    builder: (context, child) => AppViewport(child: child!),
-    onGenerateRoute: (settings) =>
-        AppRouter.onGenerateRoute(settings, roleProvider.role),
+  MaterialApp _app(
+    RoleProvider roleProvider,
+    Widget home, {
+    MockStore? store,
+    ServerConfig? config,
+  }) {
+    return MaterialApp(
+      title: 'BengkelPintar',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      home: home,
+      builder: (context, child) {
+        final viewport = AppViewport(child: child!);
+        if (store == null || config == null) return viewport;
+
+        return _MockServicesScope(
+          store: store,
+          config: config,
+          roleProvider: roleProvider,
+          failure: _mockFailure,
+          child: viewport,
+        );
+      },
+      onGenerateRoute: (settings) =>
+          AppRouter.onGenerateRoute(settings, roleProvider.role),
+    );
+  }
+}
+
+class _MockServicesScope extends StatefulWidget {
+  const _MockServicesScope({
+    required this.store,
+    required this.config,
+    required this.roleProvider,
+    required this.failure,
+    required this.child,
+  });
+
+  final MockStore store;
+  final ServerConfig config;
+  final RoleProvider roleProvider;
+  final MockFailureController failure;
+  final Widget child;
+
+  @override
+  State<_MockServicesScope> createState() => _MockServicesScopeState();
+}
+
+class _MockServicesScopeState extends State<_MockServicesScope> {
+  User activeUser() => widget.store.users.firstWhere(
+    (user) =>
+        user.peran ==
+        (widget.roleProvider.role == UserRole.admin ? 'admin' : 'mekanik'),
   );
+
+  @override
+  Widget build(BuildContext context) {
+    MockFailureController.global = widget.failure;
+    return MultiProvider(
+      providers: [
+        Provider<MockStore>.value(value: widget.store),
+        ChangeNotifierProvider<ServerConfig>.value(value: widget.config),
+        ChangeNotifierProvider<MockFailureController>.value(
+          value: widget.failure,
+        ),
+        Provider<AuthService>(create: (_) => MockAuthService(widget.store)),
+        Provider<ServerService>(create: (_) => MockServerService()),
+        Provider<DiagnosisService>(
+          create: (_) => MockDiagnosisService(widget.store, activeUser),
+        ),
+        Provider<ProdukService>(
+          create: (_) => MockProdukService(widget.store, activeUser),
+        ),
+        Provider<JasaService>(
+          create: (_) => MockJasaService(widget.store, activeUser),
+        ),
+        Provider<TransaksiService>(
+          create: (_) => MockTransaksiService(widget.store, activeUser),
+        ),
+        Provider<LaporanService>(
+          create: (_) => MockLaporanService(widget.store, activeUser),
+        ),
+        Provider<PenggunaService>(
+          create: (_) => MockPenggunaService(widget.store, activeUser),
+        ),
+        Provider<KerusakanService>(
+          create: (_) => MockKerusakanService(widget.store, activeUser),
+        ),
+        Provider<KategoriService>(
+          create: (_) => MockKategoriService(widget.store, activeUser),
+        ),
+        Provider<PengaturanBengkelService>(
+          create: (_) => MockPengaturanBengkelService(widget.store, activeUser),
+        ),
+        ChangeNotifierProvider(create: (_) => DraftCartController()),
+      ],
+      child: widget.child,
+    );
+  }
 }

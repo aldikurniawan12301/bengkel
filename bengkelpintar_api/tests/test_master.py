@@ -171,6 +171,64 @@ def test_produk_cari_dan_tidak_ditemukan(klien):
     assert res.status_code == 404
 
 
+def test_produk_unggah_akses_dan_hapus_foto(klien, tmp_path, monkeypatch):
+    from app import config
+
+    monkeypatch.setattr(config, "UPLOADS_DIR", tmp_path)
+    h = adm(klien)
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+
+    # Non-admin ditolak
+    res_mek = klien.post(
+        "/produk/1/foto",
+        files={"file": ("busi.png", png_bytes, "image/png")},
+        headers=mek(klien),
+    )
+    assert res_mek.status_code == 403
+
+    # File bukan gambar ditolak
+    res_bad = klien.post(
+        "/produk/1/foto",
+        files={"file": ("catatan.txt", b"bukan gambar", "text/plain")},
+        headers=h,
+    )
+    assert res_bad.status_code == 400
+
+    # Admin sukses unggah foto
+    res_ok = klien.post(
+        "/produk/1/foto",
+        files={"file": ("busi.png", png_bytes, "image/png")},
+        headers=h,
+    )
+    assert res_ok.status_code == 200
+    foto_url = res_ok.json()["foto_url"]
+    assert foto_url and foto_url.startswith("/uploads/produk/produk_1_")
+    file_tersimpan = tmp_path / "produk" / foto_url.rsplit("/", 1)[-1]
+    assert file_tersimpan.is_file()
+
+    # PUT tanpa foto_url mempertahankan foto lama
+    sebelum = res_ok.json()
+    res_put = klien.put(
+        "/produk/1",
+        json={
+            "nama": sebelum["nama"],
+            "kategori_id": sebelum["kategori_id"],
+            "harga": sebelum["harga"],
+            "stok_minimum": sebelum["stok_minimum"],
+            "aktif": True,
+        },
+        headers=h,
+    )
+    assert res_put.status_code == 200
+    assert res_put.json()["foto_url"] == foto_url
+
+    # Hapus foto menghapus file dan mengosongkan kolom
+    res_del = klien.post("/produk/1/foto/hapus", headers=h)
+    assert res_del.status_code == 200
+    assert res_del.json()["foto_url"] is None
+    assert not file_tersimpan.exists()
+
+
 # ------------------------------------------------------------------- jasa
 def test_jasa_tambah_ubah_nonaktif_duplikat(klien):
     h = adm(klien)

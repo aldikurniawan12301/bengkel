@@ -30,26 +30,35 @@ class CircleIconButton extends StatelessWidget {
         : medium
         ? AppSpacing.backButtonSize
         : AppSpacing.touchMin;
+    final foreground = primary ? AppColors.surface : AppColors.textTitle;
+    final background = primary
+        ? AppColors.primary
+        : onHeader
+        ? AppColors.surfaceRaised
+        : AppColors.surfaceRaised;
     final iconButton = IconButton(
       onPressed: onPressed,
       tooltip: tooltip,
-      icon: Icon(icon, size: AppSpacing.iconSmall),
-      color: onHeader || primary ? AppColors.surface : AppColors.primary,
+      icon: Icon(
+        icon,
+        size: AppSpacing.iconSmall,
+           color: onPressed == null ? AppColors.textMuted : foreground,
+      ),
+      color: foreground,
       style: IconButton.styleFrom(
         minimumSize: Size(size, size),
         maximumSize: Size(size, size),
         padding: EdgeInsets.all(compact ? AppSpacing.xs : AppSpacing.sm),
-        backgroundColor: onHeader
-            ? AppColors.headerBackOverlay
-            : primary
-            ? AppColors.primary
-            : AppColors.primarySoft,
-        disabledForegroundColor: onHeader
-            ? AppColors.surface
-            : AppColors.textMuted,
-        disabledBackgroundColor: onHeader
-            ? AppColors.headerBackOverlay
-            : AppColors.surfaceRaised,
+        foregroundColor: foreground,
+        backgroundColor: background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          side: primary
+              ? BorderSide.none
+               : const BorderSide(color: AppColors.border),
+        ),
+          disabledForegroundColor: AppColors.textMuted,
+          disabledBackgroundColor: AppColors.surfaceRaised,
       ),
     );
     final button = onHeader

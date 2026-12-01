@@ -8,9 +8,8 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_button.dart';
-import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/app_logo.dart';
-import '../../core/widgets/blue_header.dart';
+import '../../core/widgets/app_scaffold.dart';
 import '../../services/service_interfaces.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -61,21 +60,68 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AppScaffold(
-    backgroundColor: AppColors.background,
-    body: SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: MediaQuery.sizeOf(context).width),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _LoginHeader(),
-            Transform.translate(
-              offset: const Offset(0, -AppSpacing.loginCardOverlap),
-              child: Padding(
-                padding: AppInsets.page(context),
-                child: _LoginCard(
+  Widget build(BuildContext context) {
+    final media = MediaQuery.paddingOf(context);
+    return AppScaffold(
+      backgroundColor: AppColors.background,
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pageMargin + media.left,
+          media.top + AppSpacing.xl,
+          AppSpacing.pageMargin + media.right,
+          MediaQuery.viewInsetsOf(context).bottom +
+              media.bottom +
+              AppSpacing.xl,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
+                    vertical: AppSpacing.xl,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.navy,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+                    boxShadow: AppColors.cardShadow,
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 84,
+                        height: 84,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusLg,
+                          ),
+                        ),
+                        child: const AppLogo(size: 72),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Masuk ke BengkelPintar',
+                        textAlign: TextAlign.center,
+                        style: AppText.title.copyWith(color: AppColors.surface),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Kasir, katalog sparepart, dan diagnosis motor',
+                        textAlign: TextAlign.center,
+                        style: AppText.bodySmall.copyWith(
+                          color: AppColors.navyMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _LoginCard(
                   username: _username,
                   password: _password,
                   obscure: _obscure,
@@ -84,55 +130,32 @@ class _LoginScreenState extends State<LoginScreen> {
                   onTogglePassword: () => setState(() => _obscure = !_obscure),
                   onLogin: _loading ? null : _login,
                 ),
-              ),
-            ),
-            Transform.translate(
-              offset: const Offset(0, -AppSpacing.lg),
-              child: Text(
-                'Hanya untuk admin dan mekanik bengkel.',
-                style: AppText.body.copyWith(color: AppColors.textMuted),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _LoginHeader extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    return Container(
-      width: double.infinity,
-      height: 220,
-      padding: EdgeInsets.only(top: top + AppSpacing.lg),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.gradientEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(AppSpacing.radiusHeader),
-          bottomRight: Radius.circular(AppSpacing.radiusHeader),
-        ),
-      ),
-      child: Stack(
-        children: [
-          const IgnorePointer(child: HeaderDecoration()),
-          Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: double.infinity,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [const AppLogo(size: 112)],
-              ),
+                const SizedBox(height: AppSpacing.lg),
+                const Text(
+                  'Khusus akun admin dan mekanik bengkel',
+                  textAlign: TextAlign.center,
+                  style: AppText.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppRoutes.serverSettings),
+                    icon: const Icon(
+                      AppIcons.dns,
+                      size: AppSpacing.iconSmall,
+                      color: AppColors.primary,
+                    ),
+                    label: Text(
+                      'Atur alamat server',
+                      style: AppText.label.copyWith(color: AppColors.primary),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -158,94 +181,95 @@ class _LoginCard extends StatelessWidget {
   final VoidCallback? onLogin;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    elevation: 12,
-    shadowColor: AppColors.shadowStrong,
-    color: AppColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      border: Border.all(color: AppColors.border),
+      boxShadow: AppColors.cardShadow,
     ),
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Center(
-            child: Text('Selamat datang kembali', style: AppText.title),
+    padding: const EdgeInsets.all(AppSpacing.xl),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Nama pengguna', style: AppText.label),
+        const SizedBox(height: AppSpacing.sm),
+        TextField(
+          controller: username,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(
+              AppIcons.person,
+              size: AppSpacing.iconSmall,
+              color: AppColors.textMuted,
+            ),
+            hintText: 'Masukkan nama pengguna',
           ),
-          const SizedBox(height: AppSpacing.xs),
-          const Center(
-            child: Text('Masuk untuk mulai bekerja', style: AppText.body),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Text(
-            'Nama Pengguna',
-            style: AppText.body.copyWith(color: AppColors.textTitle),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: username,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(
-                AppIcons.person,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        const Text('Kata sandi', style: AppText.label),
+        const SizedBox(height: AppSpacing.sm),
+        TextField(
+          controller: password,
+          obscureText: obscure,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => onLogin?.call(),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(
+              AppIcons.lock,
+              size: AppSpacing.iconSmall,
+              color: AppColors.textMuted,
+            ),
+            suffixIcon: IconButton(
+              onPressed: onTogglePassword,
+              tooltip: obscure
+                  ? 'Tampilkan kata sandi'
+                  : 'Sembunyikan kata sandi',
+              icon: Icon(
+                obscure ? AppIcons.visibility : AppIcons.visibilityOff,
+                size: AppSpacing.iconSmall,
                 color: AppColors.textMuted,
               ),
-              filled: true,
-              fillColor: AppColors.surfaceRaised,
-              hintText: 'Masukkan nama pengguna',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                borderSide: BorderSide.none,
+            ),
+            hintText: 'Masukkan kata sandi',
+          ),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.dangerSoft,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              border: Border.all(
+                color: AppColors.danger.withValues(alpha: 0.25),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            'Kata Sandi',
-            style: AppText.body.copyWith(color: AppColors.textTitle),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: password,
-            obscureText: obscure,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(AppIcons.lock, color: AppColors.textMuted),
-              suffixIcon: IconButton(
-                onPressed: onTogglePassword,
-                tooltip: obscure
-                    ? 'Tampilkan kata sandi'
-                    : 'Sembunyikan kata sandi',
-                icon: Icon(
-                  obscure ? AppIcons.visibility : AppIcons.visibilityOff,
-                  color: AppColors.textMuted,
+            child: Row(
+              children: [
+                const Icon(AppIcons.error, size: 16, color: AppColors.danger),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    error!,
+                    style: AppText.bodySmall.copyWith(color: AppColors.danger),
+                  ),
                 ),
-              ),
-              filled: true,
-              fillColor: AppColors.surfaceRaised,
-              hintText: 'Kata Sandi',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                borderSide: BorderSide.none,
-              ),
+              ],
             ),
-          ),
-          if (error != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              error!,
-              style: AppText.bodySmall.copyWith(color: AppColors.danger),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          AppButton.primary(
-            label: 'Masuk',
-            icon: AppIcons.arrowForward,
-            loading: loading,
-            onPressed: onLogin,
           ),
         ],
-      ),
+        const SizedBox(height: AppSpacing.xl),
+        AppButton.primary(
+          label: 'Masuk',
+          icon: AppIcons.arrowForward,
+          loading: loading,
+          onPressed: onLogin,
+        ),
+      ],
     ),
   );
 }

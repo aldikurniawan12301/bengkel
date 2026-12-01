@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_routes.dart';
@@ -10,12 +11,12 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/blue_header.dart';
-import '../../core/widgets/category_icon.dart';
 import '../../core/widgets/circle_icon_button.dart';
 import '../../core/widgets/confidence_ring.dart';
 
 import '../../core/widgets/perkiraan_label.dart';
 import '../../core/widgets/percentage_bar.dart';
+import '../../core/widgets/product_image.dart';
 import '../../core/widgets/urgensi_badge.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../data/models/hasil_diagnosis.dart';
@@ -70,11 +71,22 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
             type: BlueHeaderType.h3,
             onBack: () => Navigator.maybePop(context),
             action: CircleIconButton(
-              icon: AppIcons.share,
+              icon: AppIcons.contentCopy,
               onHeader: true,
               medium: true,
-              tooltip: 'Bagikan',
-              onPressed: () {},
+              tooltip: 'Salin ringkasan',
+              onPressed: () {
+                final summary =
+                    'Diagnosis: ${result.kerusakanUtama.nama} '
+                    '(${(result.kerusakanUtama.keyakinan * 100).round()}%)\n'
+                    'Urgensi: ${_urgencyLabel(result.urgensi)}\n'
+                    'Solusi: ${result.solusi}\n'
+                    'Estimasi biaya: ${formatRupiah(result.estimasiBiaya.min)} - ${formatRupiah(result.estimasiBiaya.max)}';
+                Clipboard.setData(ClipboardData(text: summary));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Ringkasan diagnosis disalin')),
+                );
+              },
             ),
           ),
           Expanded(
@@ -161,8 +173,8 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                       ],
                     ),
                   ),
+                const SizedBox(height: AppSpacing.md),
                 _InfoCard(
-                  color: AppColors.primarySoft,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -180,9 +192,12 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         '${formatRupiah(result.estimasiBiaya.min)} - ${formatRupiah(result.estimasiBiaya.max)}',
-                        style: AppText.heading,
+                        style: AppText.metric.copyWith(
+                          color: AppColors.primary,
+                        ),
                         textAlign: TextAlign.left,
                       ),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
                         'Estimasi waktu ${result.estimasiWaktuMenit} menit',
                         style: AppText.bodySmall,
@@ -428,12 +443,14 @@ class _RelatedRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Row(
             children: [
-              CategoryIcon(
-                category: category,
+              ProductImage(
+                fotoUrl: product?.fotoUrl,
+                category: product?.kategoriNama ?? category,
                 service: service,
-                size: AppSpacing.circleSmall,
+                size: 40,
+                borderRadius: AppSpacing.radiusSm,
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

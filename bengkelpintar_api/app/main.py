@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -80,6 +81,12 @@ def buat_app(asal_cors: list[str] | None = None) -> FastAPI:
             allow_credentials=False,
             max_age=600,
         )
+    (config.UPLOADS_DIR / "produk").mkdir(parents=True, exist_ok=True)
+    aplikasi.mount(
+        "/uploads",
+        StaticFiles(directory=str(config.UPLOADS_DIR)),
+        name="uploads",
+    )
     aplikasi.include_router(dasar)
     for modul in (
         kategori, produk, jasa, gejala, kerusakan, pengguna, pengaturan, transaksi, laporan, diagnosis

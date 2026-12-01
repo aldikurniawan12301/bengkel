@@ -328,33 +328,36 @@ class _TotalCard extends StatelessWidget {
   final LaporanPenjualan report;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [AppColors.primary, AppColors.gradientEnd],
-      ),
+      color: AppColors.navy,
       borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      boxShadow: AppColors.cardShadow,
     ),
-    child: Padding(
-      padding: AppSpacing.cardInsets,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Total Penjualan',
-            style: AppText.bodySmall.copyWith(color: AppColors.surface),
+    padding: const EdgeInsets.all(AppSpacing.xl),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Total Penjualan',
+          style: AppText.bodySmall.copyWith(color: AppColors.navyMuted),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          formatRupiah(report.totalPenjualan),
+          style: AppText.display.copyWith(
+            color: AppColors.surface,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(formatRupiah(report.totalPenjualan), style: AppText.statNumber),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            report.totalPenjualan == 0
-                ? 'Belum ada perbandingan periode.'
-                : 'Periode terpilih',
-            style: AppText.bodySmall.copyWith(color: AppColors.primaryMuted),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          report.totalPenjualan == 0
+              ? 'Belum ada penjualan pada periode ini'
+              : 'Periode ${report.periodeMulai} s.d. ${report.periodeSelesai}',
+          style: AppText.bodySmall.copyWith(color: AppColors.navyMuted),
+        ),
+      ],
     ),
   );
 }
@@ -365,28 +368,28 @@ class _MetricCard extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      side: const BorderSide(color: AppColors.border),
+      border: Border.all(color: AppColors.border),
+      boxShadow: AppColors.cardShadow,
     ),
-    child: Padding(
-      padding: AppSpacing.cardInsets,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppText.bodySmall),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            value,
-            style: AppText.subheading,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    padding: AppSpacing.cardInsets,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppText.bodySmall),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          value,
+          style: AppText.heading.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
-        ],
-      ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     ),
   );
 }

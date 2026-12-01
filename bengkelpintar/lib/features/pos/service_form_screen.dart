@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_spacing.dart';
-import '../../core/widgets/app_button.dart';
-import '../../core/widgets/blue_header.dart';
-import '../../core/widgets/app_switch.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/app_switch.dart';
+import '../../core/widgets/blue_header.dart';
 import '../../data/models/jasa.dart';
 import '../../services/service_interfaces.dart';
 
@@ -23,6 +25,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
   );
   bool _loading = false;
   bool _active = true;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +65,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
 
   void _msg(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
   Future<void> _deactivate() async {
     if (widget.service == null) return;
     final yes = await showDialog<bool>(
@@ -96,7 +100,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppScaffold(
     backgroundColor: AppColors.background,
     body: Column(
       children: [
@@ -107,35 +111,62 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
         ),
         Expanded(
           child: ListView(
-            padding: AppSpacing.pageInsets,
+            padding: AppInsets.page(
+              context,
+              top: AppSpacing.contentTopGap,
+              bottom: AppSpacing.xl,
+            ),
             children: [
-              TextField(
-                controller: _name,
-                decoration: const InputDecoration(labelText: 'Nama Jasa'),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _price,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Harga'),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: AppColors.cardShadow,
+                ),
+                padding: AppSpacing.cardInsets,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _name,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Nama Jasa'),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextField(
+                      controller: _price,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Harga',
+                        prefixText: 'Rp ',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    const Divider(),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text('Aktif', style: AppText.body),
+                        ),
+                        AppSwitch(
+                          value: _active,
+                          onChanged: (value) => setState(() => _active = value),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Row(
-                children: [
-                  const Expanded(child: Text('Aktif')),
-                  AppSwitch(
-                    value: _active,
-                    onChanged: (value) => setState(() => _active = value),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
               AppButton.primary(
                 label: 'Simpan',
                 loading: _loading,
                 onPressed: _loading ? null : _save,
               ),
-              if (widget.service != null)
+              if (widget.service != null) ...[
+                const SizedBox(height: AppSpacing.sm),
                 TextButton(
                   onPressed: _deactivate,
                   child: const Text(
@@ -143,6 +174,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                     style: TextStyle(color: AppColors.danger),
                   ),
                 ),
+              ],
             ],
           ),
         ),

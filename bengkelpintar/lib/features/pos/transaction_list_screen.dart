@@ -27,35 +27,63 @@ import '../../services/service_interfaces.dart';
 import '../../core/role/role_provider.dart';
 
 class TransactionListScreen extends StatefulWidget {
-  const TransactionListScreen({super.key});
+  const TransactionListScreen({super.key, this.initialQuery});
+
+  final String? initialQuery;
+
   @override
   State<TransactionListScreen> createState() => _TransactionListScreenState();
 }
 
 class _TransactionListScreenState extends State<TransactionListScreen> {
-  late Future<List<Transaksi>> _future;
   late Future<List<Transaksi>> _allTransactions;
+  late final TextEditingController _searchController;
   String _query = '';
   String? _status;
 
   @override
   void initState() {
     super.initState();
+    _query = widget.initialQuery?.trim() ?? '';
+    _searchController = TextEditingController(text: _query);
     _reload();
-    _allTransactions = context.read<TransaksiService>().listTransactions();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _reload() {
-    _future = context.read<TransaksiService>().listTransactions(
-      query: _query,
-      status: _status,
-    );
+    _allTransactions = context.read<TransaksiService>().listTransactions();
+  }
+
+  Future<void> _refresh() async {
+    final next = context.read<TransaksiService>().listTransactions();
+    setState(() => _allTransactions = next);
+    await next;
+  }
+
+  List<Transaksi> _filter(List<Transaksi> all) {
+    final q = _query.trim().toLowerCase();
+    return all.where((item) {
+      if (_status != null && item.status != _status) return false;
+      if (q.isEmpty) return true;
+      return item.namaPelanggan.toLowerCase().contains(q) ||
+          item.platNomor.toLowerCase().contains(q) ||
+          item.nomor.toLowerCase().contains(q);
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
     final role = context.read<RoleProvider?>()?.role ?? UserRole.admin;
     final nav = HomeMenuConfig.bottomNavigationFor(role);
+    final navIndex = nav.indexWhere(
+      (item) => item.route == AppRoutes.transactions,
+    );
+    final showBottomNav = navIndex >= 0;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
@@ -63,10 +91,11 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
           Column(
             children: [
               BlueHeader(
-                title: context.read<RoleProvider?>()?.role == UserRole.mechanic
-                    ? 'Draft Saya'
-                    : 'Transaksi',
+                title: role == UserRole.mechanic ? 'Draft Saya' : 'Transaksi',
                 type: BlueHeaderType.h4,
+                onBack: showBottomNav
+                    ? null
+                    : () => Navigator.maybePop(context),
                 action: null,
               ),
               Padding(
@@ -79,11 +108,9 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                 child: Column(
                   children: [
                     AppSearchBar(
+                      controller: _searchController,
                       hintText: 'Cari pelanggan atau plat',
-                      onChanged: (value) => setState(() {
-                        _query = value;
-                        _reload();
-                      }),
+                      onChanged: (value) => setState(() => _query = value),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     AppButton.primary(
@@ -94,7 +121,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                         context,
                         AppRoutes.cashier,
                         arguments: const CashierEntry(clear: true),
-                      ),
+                      ).then((_) => _refresh()),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     FutureBuilder<List<Transaksi>>(
@@ -114,10 +141,8 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                                 label:
                                     '${filter.label} ${filter.value == null ? all.length : all.where((item) => item.status == filter.value).length}',
                                 selected: _status == filter.value,
-                                onSelected: (_) => setState(() {
-                                  _status = filter.value;
-                                  _reload();
-                                }),
+                                onSelected: (_) =>
+                                    setState(() => _status = filter.value),
                               ),
                           ],
                         );
@@ -128,73 +153,77 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
               ),
               Expanded(
                 child: FutureBuilder<List<Transaksi>>(
-                  future: _future,
+                  future: _allTransactions,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const LoadingSkeleton();
+                      return const Padding(
+                        padding: AppSpacing.pageInsets,
+                        child: LoadingSkeleton(),
+                      );
                     }
                     if (snapshot.hasError) {
                       return ErrorState(
-                        message: 'Transaksi belum dapat dimuat.',
+                        message: 'Transaksi belum dapat dimuat',
                         onRetry: () => setState(_reload),
                       );
                     }
-                    final items = snapshot.data ?? const <Transaksi>[];
-                    if (_allTransactions == _future) {
-                      _allTransactions = Future.value(items);
-                    }
+                    final items = _filter(snapshot.data ?? const <Transaksi>[]);
                     if (items.isEmpty) {
                       return EmptyState(
                         title: _status == null
                             ? 'Belum ada transaksi'
                             : 'Belum ada transaksi ${_status == 'draft' ? 'draft' : 'final'}',
-                        message: 'Transaksi akan muncul setelah draft dibuat.',
+                        message: 'Transaksi akan muncul setelah draft dibuat',
                       );
                     }
-                    return ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        AppSpacing.pageMargin,
-                        AppSpacing.pageMargin,
-                        AppSpacing.pageMargin,
-                        AppSpacing.bottomBarClearance +
-                            MediaQuery.paddingOf(context).bottom,
-                      ),
-                      children: [
-                        for (final group in _groupByDate(items).entries) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppSpacing.sm,
-                            ),
-                            child: Text(group.key, style: AppText.bodySmall),
-                          ),
-                          for (final item in group.value)
+                    return RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.pageMargin,
+                          AppSpacing.lg,
+                          AppSpacing.pageMargin,
+                          AppSpacing.bottomBarClearance +
+                              MediaQuery.paddingOf(context).bottom,
+                        ),
+                        children: [
+                          for (final group in _groupByDate(items).entries) ...[
                             Padding(
                               padding: const EdgeInsets.only(
-                                bottom: AppSpacing.transactionCardGap,
+                                bottom: AppSpacing.sm,
                               ),
-                              child: _TransactionCard(transaction: item),
+                              child: Text(group.key, style: AppText.bodySmall),
                             ),
+                            for (final item in group.value)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.transactionCardGap,
+                                ),
+                                child: _TransactionCard(transaction: item),
+                              ),
+                          ],
                         ],
-                      ],
+                      ),
                     );
                   },
                 ),
               ),
             ],
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: FloatingNavBar(
-              items: [for (final item in nav) item.label],
-              selectedIndex: 1,
-              onSelected: (index) {
-                final route = nav[index].route;
-                if (route != AppRoutes.transactions) {
-                  Navigator.pushReplacementNamed(context, route);
-                }
-              },
+          if (showBottomNav)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: FloatingNavBar(
+                items: [for (final item in nav) item.label],
+                selectedIndex: navIndex,
+                onSelected: (index) {
+                  final route = nav[index].route;
+                  if (route != AppRoutes.transactions) {
+                    Navigator.pushReplacementNamed(context, route);
+                  }
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -230,88 +259,101 @@ class _TransactionCard extends StatelessWidget {
     final time =
         '${transaction.waktu.hour.toString().padLeft(2, '0')}:${transaction.waktu.minute.toString().padLeft(2, '0')}';
     final shortName = transaction.dibuatOleh.split(' ').take(2).join(' ');
-    return Material(
-      color: AppColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        side: const BorderSide(color: AppColors.border),
+    final customerName = transaction.namaPelanggan.trim().isEmpty
+        ? 'Pelanggan Umum'
+        : transaction.namaPelanggan.trim();
+    final plate = transaction.platNomor.trim();
+    final itemLine = plate.isEmpty
+        ? '${transaction.items.length} item'
+        : '$plate · ${transaction.items.length} item';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
       ),
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(
-          context,
-          draft ? AppRoutes.draft : AppRoutes.transactionDetail,
-          arguments: transaction,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSpacing.transactionCardHeight,
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => Navigator.pushNamed(
+            context,
+            draft ? AppRoutes.draft : AppRoutes.transactionDetail,
+            arguments: transaction,
           ),
-          child: IntrinsicHeight(
-            child: Row(
-              children: [
-                Container(
-                  width: AppSpacing.transactionDraftInset,
-                  color: draft ? AppColors.warning : AppColors.transparent,
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                transaction.platNomor,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.homeDiagnosisTitle,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSpacing.transactionCardHeight,
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  Container(
+                    width: AppSpacing.transactionDraftInset,
+                    color: draft ? AppColors.warning : AppColors.success,
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  customerName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.homeDiagnosisTitle,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            StatusBadge(
-                              status: draft
-                                  ? AppStatus.draft
-                                  : AppStatus.finalised,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${transaction.namaPelanggan.trim().isEmpty ? 'Pelanggan Umum' : transaction.namaPelanggan}'
-                                '${transaction.platNomor.trim().isEmpty ? '' : ' · ${transaction.platNomor}'} · ${transaction.items.length} item',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.body,
+                              const SizedBox(width: AppSpacing.sm),
+                              StatusBadge(
+                                status: draft
+                                    ? AppStatus.draft
+                                    : AppStatus.finalised,
                               ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(
-                              formatRupiah(transaction.total),
-                              style: AppText.transactionAmount,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          '${transaction.nomor} · $time · $shortName',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.bodySmall,
-                        ),
-                      ],
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  itemLine,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.body,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                formatRupiah(transaction.total),
+                                style: AppText.transactionAmount.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            '${transaction.nomor} · $time · $shortName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

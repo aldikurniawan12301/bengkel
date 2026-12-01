@@ -215,29 +215,23 @@ class _ProfileHeader extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin + media.left,
-        media.top + AppSpacing.md,
+        media.top + AppSpacing.lg,
         AppSpacing.pageMargin + media.right,
-        AppSpacing.md,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.gradientEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(AppSpacing.radiusHeader),
-          bottomRight: Radius.circular(AppSpacing.radiusHeader),
-        ),
+        AppSpacing.xl,
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: AppSpacing.profileAvatar / 2,
-            backgroundColor: AppColors.primaryMuted,
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+               color: AppColors.primary,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+            ),
+            alignment: Alignment.center,
             child: Text(
               initials,
-              style: AppText.title.copyWith(color: AppColors.surface),
+               style: AppText.title.copyWith(color: AppColors.surface),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -250,21 +244,32 @@ class _ProfileHeader extends StatelessWidget {
                   user.nama,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.heading.copyWith(color: AppColors.surface),
+                  style: AppText.heading,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '@${user.username}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.xs,
+                    vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryMuted,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                     color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                     border: Border.all(color: AppColors.border),
                   ),
                   child: Text(
                     admin ? 'Admin' : 'Mekanik',
-                    style: AppText.label.copyWith(color: AppColors.surface),
+                    style: AppText.label.copyWith(
+                       color: AppColors.primary,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
               ],
@@ -302,7 +307,7 @@ class _ProfileCard extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      side: const BorderSide(color: AppColors.border),
+       side: const BorderSide(color: AppColors.border),
     ),
     child: Column(
       children: [
@@ -332,33 +337,35 @@ class _ProfileRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: AppSpacing.circleSmall,
-            height: AppSpacing.circleSmall,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: AppSpacing.circleSmall,
+              height: AppSpacing.circleSmall,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceRaised,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              ),
+              child: Icon(
+                icon,
+                color: AppColors.textBody,
+                size: AppSpacing.iconSmall,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: AppColors.primary,
-              size: AppSpacing.iconSmall,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: Text(title, style: AppText.body)),
-          const Icon(AppIcons.chevronRight, color: AppColors.textMuted),
-        ],
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: Text(title, style: AppText.body)),
+            const Icon(AppIcons.chevronRight, color: AppColors.textMuted),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

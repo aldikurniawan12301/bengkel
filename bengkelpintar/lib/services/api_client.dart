@@ -15,13 +15,14 @@ class ApiClient {
     String? apiKey,
     this.timeout = const Duration(seconds: 15),
     HttpClient? httpClient,
-  })  : _baseUrlProvider = baseUrlProvider ?? (() => ApiConfig.baseUrl),
-        _apiKey = apiKey ??
-            const String.fromEnvironment(
-              'API_KEY',
-              defaultValue: 'bengkelpintar_api_key_lokal',
-            ),
-        _client = httpClient ?? HttpClient() {
+  }) : _baseUrlProvider = baseUrlProvider ?? (() => ApiConfig.baseUrl),
+       _apiKey =
+           apiKey ??
+           const String.fromEnvironment(
+             'API_KEY',
+             defaultValue: 'bengkelpintar_api_key_lokal',
+           ),
+       _client = httpClient ?? HttpClient() {
     _client.connectionTimeout = timeout;
   }
 
@@ -161,6 +162,90 @@ class ApiClient {
     );
   }
 
+  /// Mengunggah satu file sebagai multipart/form-data.
+  Future<dynamic> postMultipartFile(
+    String path, {
+    required String fieldName,
+    required String filePath,
+    bool includeAuth = true,
+  }) async {
+    final uri = _resolveUri(path);
+    final file = File(filePath);
+    if (!await file.exists()) {
+      throw ApiException('File tidak ditemukan.');
+    }
+    final bytes = await file.readAsBytes();
+    final filename = filePath.split(RegExp(r'[\\/]')).last;
+    final lower = filename.toLowerCase();
+    final contentType = lower.endsWith('.png')
+        ? 'image/png'
+        : lower.endsWith('.webp')
+        ? 'image/webp'
+        : 'image/jpeg';
+    final boundary =
+        '----BengkelPintarBoundary${DateTime.now().microsecondsSinceEpoch}';
+
+    try {
+      final request = await _client
+          .openUrl('POST', uri)
+          .timeout(
+            timeout,
+            onTimeout: () {
+              throw TimeoutException('Koneksi ke server melebihi batas waktu');
+            },
+          );
+
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      request.headers.set('X-API-Key', _apiKey);
+      if (includeAuth) {
+        final token = await getToken();
+        if (token != null && token.isNotEmpty) {
+          request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+        }
+      }
+      request.headers.set(
+        HttpHeaders.contentTypeHeader,
+        'multipart/form-data; boundary=$boundary',
+      );
+
+      final safeName = filename.replaceAll('"', '');
+      final headerBytes = utf8.encode(
+        '--$boundary\r\n'
+        'Content-Disposition: form-data; name="$fieldName"; filename="$safeName"\r\n'
+        'Content-Type: $contentType\r\n\r\n',
+      );
+      final footerBytes = utf8.encode('\r\n--$boundary--\r\n');
+      request.contentLength =
+          headerBytes.length + bytes.length + footerBytes.length;
+      request.add(headerBytes);
+      request.add(bytes);
+      request.add(footerBytes);
+
+      final response = await request.close().timeout(
+        timeout,
+        onTimeout: () {
+          throw TimeoutException('Respon server melebihi batas waktu');
+        },
+      );
+      final responseBody = await utf8.decoder
+          .bind(response)
+          .join()
+          .timeout(timeout, onTimeout: () => '');
+      return _handleResponse(response.statusCode, responseBody);
+    } on SocketException catch (e) {
+      onNetworkError?.call();
+      throw NetworkException('Gagal terhubung ke server: ${e.message}');
+    } on TimeoutException catch (e) {
+      onNetworkError?.call();
+      throw NetworkException(e.message ?? 'Waktu tunggu server habis');
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      onNetworkError?.call();
+      throw NetworkException('Gagal mengunggah file: $e');
+    }
+  }
+
   Future<dynamic> _sendRequest({
     required String method,
     required String path,
@@ -173,9 +258,12 @@ class ApiClient {
     try {
       final request = await _client
           .openUrl(method, uri)
-          .timeout(timeout, onTimeout: () {
-        throw TimeoutException('Koneksi ke server melebihi batas waktu');
-      });
+          .timeout(
+            timeout,
+            onTimeout: () {
+              throw TimeoutException('Koneksi ke server melebihi batas waktu');
+            },
+          );
 
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-API-Key', _apiKey);
@@ -206,10 +294,7 @@ class ApiClient {
       final responseBody = await utf8.decoder
           .bind(response)
           .join()
-          .timeout(
-            timeout,
-            onTimeout: () => '',
-          );
+          .timeout(timeout, onTimeout: () => '');
 
       return _handleResponse(response.statusCode, responseBody);
     } on SocketException catch (e) {
@@ -220,7 +305,9 @@ class ApiClient {
       throw NetworkException(e.message ?? 'Waktu tunggu server habis');
     } on HandshakeException catch (e) {
       onNetworkError?.call();
-      throw NetworkException('Gagal membuat koneksi aman (SSL/TLS): ${e.message}');
+      throw NetworkException(
+        'Gagal membuat koneksi aman (SSL/TLS): ${e.message}',
+      );
     } on HttpException catch (e) {
       onNetworkError?.call();
       throw NetworkException('Kesalahan protokol HTTP: ${e.message}');
@@ -285,7 +372,9 @@ class ApiClient {
           .getUrl(uri)
           .timeout(const Duration(seconds: 5));
       request.headers.set('X-API-Key', _apiKey);
-      final response = await request.close().timeout(const Duration(seconds: 5));
+      final response = await request.close().timeout(
+        const Duration(seconds: 5),
+      );
       if (response.statusCode == 200) {
         final body = await utf8.decoder.bind(response).join();
         final json = jsonDecode(body);

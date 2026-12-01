@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_spacing.dart';
-import '../../core/widgets/app_button.dart';
-import '../../core/widgets/blue_header.dart';
-import '../../core/widgets/app_switch.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/app_switch.dart';
+import '../../core/widgets/blue_header.dart';
 import '../../data/models/gejala.dart';
 import '../../services/service_interfaces.dart';
 
@@ -22,6 +24,7 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
   late final _category = TextEditingController(text: widget.symptom?.kategori);
   bool _loading = false;
   bool _active = true;
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +69,7 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
 
   void _msg(String t) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
   Future<void> _deactivate() async {
     if (widget.symptom == null) return;
     final yes = await showDialog<bool>(
@@ -102,7 +106,7 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppScaffold(
     backgroundColor: AppColors.background,
     body: Column(
       children: [
@@ -113,39 +117,66 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
         ),
         Expanded(
           child: ListView(
-            padding: AppSpacing.pageInsets,
+            padding: AppInsets.page(
+              context,
+              top: AppSpacing.contentTopGap,
+              bottom: AppSpacing.xl,
+            ),
             children: [
-              TextField(
-                controller: _code,
-                decoration: const InputDecoration(labelText: 'Kode'),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _name,
-                decoration: const InputDecoration(labelText: 'Nama Gejala'),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _category,
-                decoration: const InputDecoration(labelText: 'Kategori'),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: AppColors.cardShadow,
+                ),
+                padding: AppSpacing.cardInsets,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _code,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Kode'),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextField(
+                      controller: _name,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama Gejala',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextField(
+                      controller: _category,
+                      decoration: const InputDecoration(labelText: 'Kategori'),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    const Divider(),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text('Aktif', style: AppText.body),
+                        ),
+                        AppSwitch(
+                          value: _active,
+                          onChanged: (value) => setState(() => _active = value),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Row(
-                children: [
-                  const Expanded(child: Text('Aktif')),
-                  AppSwitch(
-                    value: _active,
-                    onChanged: (value) => setState(() => _active = value),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
               AppButton.primary(
                 label: 'Simpan',
                 loading: _loading,
                 onPressed: _loading ? null : _save,
               ),
-              if (widget.symptom != null)
+              if (widget.symptom != null) ...[
+                const SizedBox(height: AppSpacing.sm),
                 TextButton(
                   onPressed: _deactivate,
                   child: const Text(
@@ -153,6 +184,7 @@ class _SymptomFormScreenState extends State<SymptomFormScreen> {
                     style: TextStyle(color: AppColors.danger),
                   ),
                 ),
+              ],
             ],
           ),
         ),

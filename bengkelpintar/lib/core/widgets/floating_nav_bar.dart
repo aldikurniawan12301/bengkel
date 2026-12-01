@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_icons.dart';
-
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
 
@@ -23,27 +22,34 @@ class FloatingNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     final contentHeight = AppSpacing.navContentHeight;
-    return SizedBox(
-      width: double.infinity,
-      height: contentHeight + safeBottom,
-      child: DecoratedBox(
+    return Material(
+      color: AppColors.surface,
+      child: Container(
+        width: double.infinity,
+        height: contentHeight + safeBottom,
         decoration: const BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppSpacing.radiusNav),
-          ),
-          boxShadow: [],
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.navShadow,
+              blurRadius: AppSpacing.navShadowBlur,
+              offset: Offset(0, AppSpacing.navShadowOffsetY),
+            ),
+          ],
         ),
         child: Padding(
-          padding: EdgeInsets.only(bottom: safeBottom),
-          child: SizedBox(
-            height: contentHeight,
-            child: Row(
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(child: _item(i)),
-              ],
-            ),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            AppSpacing.xs,
+            AppSpacing.sm,
+            safeBottom + AppSpacing.xs,
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(child: _item(i)),
+            ],
           ),
         ),
       ),
@@ -51,55 +57,7 @@ class FloatingNavBar extends StatelessWidget {
   }
 
   Widget _item(int index) {
-    final isDiagnosis = items[index].toLowerCase() == 'diagnosis';
     final selected = index == selectedIndex;
-    if (isDiagnosis) {
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            top: -AppSpacing.lg,
-            left: 0,
-            right: 0,
-            child: GestureDetector(
-              onTap: () => onSelected(index),
-              child: Container(
-                width: AppSpacing.productIcon,
-                height: AppSpacing.productIcon,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.surface,
-                    width: AppSpacing.sm,
-                  ),
-                ),
-                child: Icon(
-                  AppIcons.stethoscope,
-                  color: AppColors.primary,
-                  size: AppSpacing.icon,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: AppSpacing.navActivePadding,
-            child: GestureDetector(
-              onTap: () => onSelected(index),
-              child: Text(
-                items[index],
-                textAlign: TextAlign.center,
-                style: AppText.bodySmall.copyWith(color: AppColors.surface),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
     return InkWell(
       onTap: () => onSelected(index),
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -108,35 +66,32 @@ class FloatingNavBar extends StatelessWidget {
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.all(AppSpacing.navActivePadding),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
             decoration: BoxDecoration(
               color: selected ? AppColors.primarySoft : AppColors.transparent,
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             ),
             child: Icon(
               _iconFor(index),
-              color: selected ? AppColors.primary : AppColors.primaryMuted,
-              size: AppSpacing.icon,
+              color: selected ? AppColors.primary : AppColors.textMuted,
+              size: AppSpacing.iconSmall,
             ),
           ),
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                bottom: AppSpacing.navActivePadding,
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              items[index],
+              style: AppText.bodySmall.copyWith(
+                 color: selected ? AppColors.primary : AppColors.textMuted,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  items[index],
-                  style: AppText.bodySmall.copyWith(
-                    color: selected
-                        ? AppColors.primarySoft
-                        : AppColors.primaryMuted,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -147,6 +102,7 @@ class FloatingNavBar extends StatelessWidget {
   IconData _iconFor(int index) => switch (items[index].toLowerCase()) {
     'beranda' => AppIcons.home,
     'riwayat' => AppIcons.history,
+    'diagnosis' => AppIcons.stethoscope,
     'transaksi' => AppIcons.receiptLong,
     'kasir' => AppIcons.pointOfSale,
     'draft' => AppIcons.description,

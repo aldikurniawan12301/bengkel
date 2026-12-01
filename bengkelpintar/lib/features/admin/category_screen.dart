@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-
-import '../../core/theme/app_icons.dart';
-
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/blue_header.dart';
 import '../../core/widgets/circle_icon_button.dart';
 import '../../core/widgets/empty_state.dart';
@@ -15,7 +15,6 @@ import '../../core/widgets/loading_skeleton.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../data/models/kategori.dart';
 import '../../services/service_interfaces.dart';
-import '../../core/widgets/app_button.dart';
 
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key});
@@ -25,6 +24,7 @@ class CategoryScreen extends StatefulWidget {
 
 class _CategoryScreenState extends State<CategoryScreen> {
   late Future<List<Kategori>> _future;
+
   @override
   void initState() {
     super.initState();
@@ -32,17 +32,20 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   void _reload() => _future = context.read<KategoriService>().listCategories();
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppScaffold(
     backgroundColor: AppColors.background,
     body: Column(
       children: [
         BlueHeader(
           title: 'Kategori Produk',
           type: BlueHeaderType.h4,
+          onBack: () => Navigator.maybePop(context),
           action: CircleIconButton(
-            icon: AppIcons.add,
-            onHeader: true,
+            icon: AppIcons.addRounded,
+            primary: true,
+            medium: true,
             tooltip: 'Tambah kategori',
             onPressed: () => _edit(context),
           ),
@@ -52,7 +55,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
             future: _future,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const LoadingSkeleton();
+                return const Padding(
+                  padding: EdgeInsets.all(AppSpacing.pageMargin),
+                  child: LoadingSkeleton(),
+                );
               }
               if (snapshot.hasError) {
                 return ErrorState(
@@ -68,27 +74,44 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 );
               }
               return ListView(
-                padding: AppSpacing.pageInsets,
+                padding: AppInsets.page(
+                  context,
+                  top: AppSpacing.contentTopGap,
+                  bottom: AppSpacing.xl,
+                ),
                 children: [
                   for (final item in list)
-                    ListCard(
-                      title: item.nama,
-                      trailing: Wrap(
-                        spacing: AppSpacing.sm,
-                        children: [
-                          StatusBadge(
-                            status: item.aktif
-                                ? AppStatus.aktif
-                                : AppStatus.nonaktif,
-                          ),
-                          if (item.aktif)
-                            TextButton(
-                              onPressed: () => _deactivate(item),
-                              child: const Text('Nonaktifkan'),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: ListCard(
+                        title: item.nama,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            StatusBadge(
+                              status: item.aktif
+                                  ? AppStatus.aktif
+                                  : AppStatus.nonaktif,
                             ),
-                        ],
+                            if (item.aktif) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              TextButton(
+                                onPressed: () => _deactivate(item),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.danger,
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.sm,
+                                  ),
+                                ),
+                                child: const Text('Nonaktifkan'),
+                              ),
+                            ],
+                          ],
+                        ),
+                        onTap: () => _edit(context, item),
                       ),
-                      onTap: () => _edit(context, item),
                     ),
                 ],
               );

@@ -9,66 +9,108 @@ import '../theme/app_text.dart';
 class DiagnosisDonutChart extends StatelessWidget {
   const DiagnosisDonutChart({super.key, required this.values});
   final Map<String, int> values;
+
   @override
   Widget build(BuildContext context) {
     final total = values.values.fold<int>(0, (sum, item) => sum + item);
-    final colors = [
+    const colors = [
       AppColors.primary,
-      AppColors.primaryDark,
-      AppColors.lightBlue,
+      AppColors.navy,
       AppColors.success,
       AppColors.warning,
-      AppColors.border,
+      AppColors.lightBlue,
+      AppColors.borderStrong,
     ];
-    return Card(
-      child: Padding(
-        padding: AppSpacing.cardInsets,
-        child: Column(
-          children: [
-            SizedBox(
-              height: AppSpacing.headerH2,
-              child: CustomPaint(
-                painter: _DonutPainter(
-                  values: values,
-                  total: total,
-                  colors: colors,
-                ),
-                child: Center(
-                  child: Text(
-                    '$total\ndiagnosis',
-                    textAlign: TextAlign.center,
-                    style: AppText.title,
-                  ),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        children: [
+          SizedBox(
+            width: 176,
+            height: 176,
+            child: CustomPaint(
+              painter: _DonutPainter(
+                values: values,
+                total: total,
+                colors: colors,
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$total',
+                      style: AppText.display.copyWith(
+                        fontSize: 30,
+                        color: AppColors.textTitle,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'diagnosis',
+                      style: AppText.bodySmall.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            for (var i = 0; i < values.entries.length; i++)
-              Builder(
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const Divider(),
+          const SizedBox(height: AppSpacing.md),
+          for (var i = 0; i < values.entries.length; i++)
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: i == values.entries.length - 1 ? 0 : AppSpacing.sm,
+              ),
+              child: Builder(
                 builder: (context) {
                   final entry = values.entries.elementAt(i);
+                  final pct = total == 0
+                      ? 0
+                      : (entry.value / total * 100).round();
                   return Row(
                     children: [
                       Container(
-                        width: AppSpacing.sm,
-                        height: AppSpacing.sm,
+                        width: 10,
+                        height: 10,
                         decoration: BoxDecoration(
                           color: colors[i % colors.length],
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      Expanded(child: Text(entry.key, style: AppText.body)),
+                      Expanded(
+                        child: Text(
+                          entry.key,
+                          style: AppText.body.copyWith(
+                            color: AppColors.textTitle,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
                       Text(
-                        '${total == 0 ? 0 : (entry.value / total * 100).round()}%',
-                        style: AppText.subheading,
+                        '$pct%',
+                        style: AppText.subheading.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ],
                   );
                 },
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -83,27 +125,38 @@ class _DonutPainter extends CustomPainter {
   final Map<String, int> values;
   final int total;
   final List<Color> colors;
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (total == 0) return;
     final center = size.center(Offset.zero);
-    final radius = math.min(size.width, size.height) / 2 - AppSpacing.lg;
+    const strokeWidth = 18.0;
+    final radius = math.min(size.width, size.height) / 2 - strokeWidth / 2 - 4;
+    final trackPaint = Paint()
+      ..color = AppColors.border
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, trackPaint);
+    if (total == 0) return;
+
     var start = -math.pi / 2;
-    for (var i = 0; i < values.length; i++) {
-      final sweep = values.values.elementAt(i) / total * math.pi * 2;
+    final count = values.length;
+    final gap = count > 1 ? 0.04 : 0.0;
+    for (var i = 0; i < count; i++) {
+      final rawSweep = values.values.elementAt(i) / total * math.pi * 2;
+      final sweep = math.max(0.02, rawSweep - gap);
       final paint = Paint()
         ..color = colors[i % colors.length]
         ..style = PaintingStyle.stroke
-        ..strokeWidth = AppSpacing.lg
-        ..strokeCap = StrokeCap.round;
+        ..strokeWidth = strokeWidth
+        ..strokeCap = count > 1 ? StrokeCap.round : StrokeCap.butt;
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius),
-        start,
+        start + gap / 2,
         sweep,
         false,
         paint,
       );
-      start += sweep;
+      start += rawSweep;
     }
   }
 

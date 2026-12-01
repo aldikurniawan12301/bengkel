@@ -23,6 +23,10 @@ class _SalesBarChartState extends State<SalesBarChart> {
       0,
       (max, item) => item.total > max ? item.total : max,
     );
+    final peakIndex = widget.items.indexWhere(
+      (item) => maxValue > 0 && item.total == maxValue,
+    );
+    final activeIndex = _selected ?? (peakIndex >= 0 ? peakIndex : null);
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
@@ -36,9 +40,9 @@ class _SalesBarChartState extends State<SalesBarChart> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Penjualan per Hari', style: AppText.heading),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
             SizedBox(
-              height: 180,
+              height: 184,
               child: CustomPaint(
                 painter: _ChartGridPainter(),
                 child: Row(
@@ -49,7 +53,7 @@ class _SalesBarChartState extends State<SalesBarChart> {
                         child: _Bar(
                           item: widget.items[index],
                           maxValue: maxValue,
-                          selected: _selected == index,
+                          selected: activeIndex == index,
                           onTap: () => setState(() => _selected = index),
                         ),
                       ),
@@ -102,17 +106,20 @@ class _Bar extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: Alignment.bottomCenter,
-                child: FractionallySizedBox(
-                  heightFactor: factor == 0 ? 0.015 : factor.clamp(0.015, 1),
-                  widthFactor: 0.62,
-                  alignment: Alignment.bottomCenter,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? AppColors.primary
-                          : AppColors.primary.withValues(alpha: 0.72),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(6),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 32),
+                  child: FractionallySizedBox(
+                    heightFactor: factor == 0 ? 0.03 : factor.clamp(0.03, 1),
+                    widthFactor: 0.72,
+                    alignment: Alignment.bottomCenter,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.borderStrong,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(6),
+                        ),
                       ),
                     ),
                   ),

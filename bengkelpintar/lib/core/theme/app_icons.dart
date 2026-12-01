@@ -28,8 +28,15 @@ abstract final class AppIcons {
   static const check = Symbols.check;
   static const checkCircle = Symbols.check_circle;
   static const chevronRight = Symbols.chevron_right;
+  static const close = Symbols.close;
+  static const contentCopy = Symbols.content_copy;
   static const category = Symbols.category;
   static const edit = Symbols.edit;
+  static const gridView = Symbols.grid_view;
+  static const image = Symbols.image;
+  static const photoCamera = Symbols.photo_camera;
+  static const photoLibrary = Symbols.photo_library;
+  static const viewList = Symbols.view_list;
   static const database = Symbols.database;
   static const delete = Symbols.delete;
   static const description = Symbols.description;

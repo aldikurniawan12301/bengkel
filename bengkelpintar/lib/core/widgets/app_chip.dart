@@ -25,7 +25,7 @@ class AppChip extends StatelessWidget {
         label: Text(
           label,
           style: AppText.label.copyWith(
-            color: selected ? AppColors.surface : AppColors.textTitle,
+            color: selected ? AppColors.surface : AppColors.textBody,
           ),
         ),
         avatar: icon == null
@@ -33,19 +33,21 @@ class AppChip extends StatelessWidget {
             : Icon(
                 icon,
                 size: AppSpacing.iconSmall,
-                color: selected ? AppColors.surface : AppColors.primary,
+                color: selected ? AppColors.surface : AppColors.textMuted,
               ),
         selected: selected,
         onSelected: onSelected,
         showCheckmark: false,
-        side: BorderSide.none,
-        backgroundColor: AppColors.primarySoft,
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.border,
+        ),
+        backgroundColor: AppColors.surface,
         selectedColor: AppColors.primary,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
       ),
     );

@@ -28,10 +28,7 @@ class ApiAuthService implements AuthService {
   Future<User?> login(String username, String password) async {
     final response = await client.post(
       '/auth/login',
-      body: {
-        'username': username,
-        'password': password,
-      },
+      body: {'username': username, 'password': password},
       includeAuth: false,
     );
 
@@ -85,10 +82,7 @@ class ApiAuthService implements AuthService {
   Future<bool> changePassword(String oldPassword, String newPassword) async {
     final response = await client.post(
       '/auth/ganti-password',
-      body: {
-        'password_lama': oldPassword,
-        'password_baru': newPassword,
-      },
+      body: {'password_lama': oldPassword, 'password_baru': newPassword},
     );
     return response is Map && response['pesan'] != null;
   }
@@ -129,7 +123,9 @@ class ApiDiagnosisService implements DiagnosisService {
     final response = await client.get('/diagnosis/riwayat');
     if (response is List) {
       return response
-          .map((item) => RiwayatDiagnosis.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => RiwayatDiagnosis.fromJson(item as Map<String, dynamic>),
+          )
           .toList();
     }
     return [];
@@ -182,7 +178,10 @@ class ApiProdukService implements ProdukService {
 
   @override
   Future<Produk> updateProduct(Produk product) async {
-    final response = await client.put('/produk/${product.id}', body: product.toJson());
+    final response = await client.put(
+      '/produk/${product.id}',
+      body: product.toJson(),
+    );
     return Produk.fromJson(response as Map<String, dynamic>);
   }
 
@@ -229,6 +228,22 @@ class ApiProdukService implements ProdukService {
     }
     return [];
   }
+
+  @override
+  Future<Produk> uploadProductPhoto(int id, String filePath) async {
+    final response = await client.postMultipartFile(
+      '/produk/$id/foto',
+      fieldName: 'file',
+      filePath: filePath,
+    );
+    return Produk.fromJson(response as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Produk> deleteProductPhoto(int id) async {
+    final response = await client.post('/produk/$id/foto/hapus');
+    return Produk.fromJson(response as Map<String, dynamic>);
+  }
 }
 
 /// Implementasi JasaService berbasis REST API.
@@ -259,7 +274,10 @@ class ApiJasaService implements JasaService {
 
   @override
   Future<Jasa> updateService(Jasa service) async {
-    final response = await client.put('/jasa/${service.id}', body: service.toJson());
+    final response = await client.put(
+      '/jasa/${service.id}',
+      body: service.toJson(),
+    );
     return Jasa.fromJson(response as Map<String, dynamic>);
   }
 
@@ -297,7 +315,10 @@ class ApiKategoriService implements KategoriService {
 
   @override
   Future<Kategori> updateCategory(Kategori category) async {
-    final response = await client.put('/kategori/${category.id}', body: category.toJson());
+    final response = await client.put(
+      '/kategori/${category.id}',
+      body: category.toJson(),
+    );
     return Kategori.fromJson(response as Map<String, dynamic>);
   }
 
@@ -349,7 +370,10 @@ class ApiKerusakanService implements KerusakanService {
 
   @override
   Future<Gejala> updateGejala(Gejala gejala) async {
-    final response = await client.put('/gejala/${gejala.id}', body: gejala.toJson());
+    final response = await client.put(
+      '/gejala/${gejala.id}',
+      body: gejala.toJson(),
+    );
     return Gejala.fromJson(response as Map<String, dynamic>);
   }
 
@@ -366,7 +390,10 @@ class ApiKerusakanService implements KerusakanService {
 
   @override
   Future<Kerusakan> updateKerusakan(Kerusakan kerusakan) async {
-    final response = await client.put('/kerusakan/${kerusakan.id}', body: kerusakan.toJson());
+    final response = await client.put(
+      '/kerusakan/${kerusakan.id}',
+      body: kerusakan.toJson(),
+    );
     return Kerusakan.fromJson(response as Map<String, dynamic>);
   }
 
@@ -420,7 +447,10 @@ class ApiTransaksiService implements TransaksiService {
   }
 
   @override
-  Future<List<Transaksi>> listTransactions({String? status, String? query}) async {
+  Future<List<Transaksi>> listTransactions({
+    String? status,
+    String? query,
+  }) async {
     final params = <String, dynamic>{};
     if (status != null && status.isNotEmpty) params['status'] = status;
     if (query != null && query.isNotEmpty) params['q'] = query;
@@ -454,10 +484,7 @@ class ApiTransaksiService implements TransaksiService {
   }) async {
     final response = await client.post(
       '/transaksi/$id/finalisasi',
-      body: {
-        'metode_bayar': metodeBayar,
-        'jumlah_dibayar': jumlahDibayar,
-      },
+      body: {'metode_bayar': metodeBayar, 'jumlah_dibayar': jumlahDibayar},
     );
     return Transaksi.fromJson(response as Map<String, dynamic>);
   }
@@ -528,7 +555,10 @@ class ApiPenggunaService implements PenggunaService {
 
   @override
   Future<User> updateUser(User user) async {
-    final response = await client.put('/pengguna/${user.id}', body: user.toJson());
+    final response = await client.put(
+      '/pengguna/${user.id}',
+      body: user.toJson(),
+    );
     return User.fromJson(response as Map<String, dynamic>);
   }
 
@@ -561,7 +591,10 @@ class ApiPengaturanBengkelService implements PengaturanBengkelService {
 
   @override
   Future<PengaturanBengkel> updateSettings(PengaturanBengkel settings) async {
-    final response = await client.put('/pengaturan-bengkel', body: settings.toJson());
+    final response = await client.put(
+      '/pengaturan-bengkel',
+      body: settings.toJson(),
+    );
     return PengaturanBengkel.fromJson(response as Map<String, dynamic>);
   }
 }

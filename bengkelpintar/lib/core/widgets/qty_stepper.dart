@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
-
-import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
 import 'circle_icon_button.dart';
 
@@ -29,11 +27,13 @@ class QtyStepper extends StatelessWidget {
         onPressed: value <= minimum ? null : () => onChanged(value - 1),
       ),
       SizedBox(
-        width: AppSpacing.lg,
+        width: 28,
         child: Text(
           '$value',
           textAlign: TextAlign.center,
-          style: AppText.subheading,
+          style: AppText.subheading.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ),
       CircleIconButton(

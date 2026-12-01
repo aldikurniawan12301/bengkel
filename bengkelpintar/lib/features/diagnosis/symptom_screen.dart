@@ -71,17 +71,15 @@ class _SymptomScreenState extends State<SymptomScreen> {
                 : Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryMuted,
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.radiusFull,
-                      ),
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                     child: Text(
                       '${_selected.length} dipilih',
-                      style: AppText.label.copyWith(color: AppColors.surface),
+                      style: AppText.label.copyWith(color: AppColors.primary),
                     ),
                   ),
           ),
@@ -121,7 +119,7 @@ class _SymptomScreenState extends State<SymptomScreen> {
                   ),
                   children: [
                     AppSearchBar(
-                      hintText: 'Cari gejala ...',
+                      hintText: 'Cari gejala',
                       onChanged: (v) => setState(() => _query = v),
                     ),
                     const SizedBox(height: AppSpacing.md),

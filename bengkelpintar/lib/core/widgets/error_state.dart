@@ -29,15 +29,15 @@ class ErrorState extends StatelessWidget {
               width: AppSpacing.statusIcon,
               height: AppSpacing.statusIcon,
               decoration: BoxDecoration(
-                color: AppColors.dangerSoft,
+                 color: AppColors.dangerSoft,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
                 border: Border.all(
-                  color: AppColors.danger.withValues(alpha: .25),
+                   color: AppColors.danger.withValues(alpha: .25),
                 ),
               ),
-              child: const Icon(
+               child: Icon(
                 AppIcons.roundedError,
-                color: AppColors.danger,
+                 color: AppColors.danger,
                 size: AppSpacing.iconLarge,
               ),
             ),

@@ -82,27 +82,15 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppSystemUi.overlayStyle.copyWith(
-        systemNavigationBarColor: AppColors.transparent,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
+      value: AppSystemUi.overlayStyle,
       child: Scaffold(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.surface,
         body: SizedBox.expand(
           key: const ValueKey('splash-background'),
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.gradientEnd],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-            child: Center(
-              child: Padding(
-                padding: AppInsets.horizontal(context),
-                child: const SizedBox(width: double.infinity, child: _Logo()),
-              ),
+          child: Center(
+            child: Padding(
+              padding: AppInsets.horizontal(context),
+              child: const SizedBox(width: double.infinity, child: _Logo()),
             ),
           ),
         ),

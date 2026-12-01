@@ -35,13 +35,14 @@ class EmptyState extends StatelessWidget {
               width: AppSpacing.statusIcon,
               height: AppSpacing.statusIcon,
               decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-                border: Border.all(color: AppColors.borderStrong),
+                 color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                 border: Border.all(color: AppColors.border),
+                 boxShadow: AppColors.cardShadow,
               ),
               child: Icon(
                 icon,
-                color: AppColors.primary,
+                 color: AppColors.textMuted,
                 size: AppSpacing.iconLarge,
               ),
             ),

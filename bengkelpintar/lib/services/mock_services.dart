@@ -204,20 +204,27 @@ class MockProdukService extends MockServiceBase implements ProdukService {
     _requireAdmin();
     await mockDelay();
     final item = store.products.firstWhere((product) => product.id == id);
-    _replace(
-      store.products,
-      id,
-      Produk(
-        id: item.id,
-        nama: item.nama,
-        kategoriId: item.kategoriId,
-        kategoriNama: item.kategoriNama,
-        harga: item.harga,
-        stok: item.stok,
-        stokMinimum: item.stokMinimum,
-        aktif: false,
-      ),
-    );
+    _replace(store.products, id, item.copyWith(aktif: false));
+  }
+
+  @override
+  Future<Produk> uploadProductPhoto(int id, String filePath) async {
+    _requireAdmin();
+    await mockDelay();
+    final item = store.products.firstWhere((product) => product.id == id);
+    final updated = item.copyWith(fotoUrl: filePath);
+    _replace(store.products, id, updated);
+    return updated;
+  }
+
+  @override
+  Future<Produk> deleteProductPhoto(int id) async {
+    _requireAdmin();
+    await mockDelay();
+    final item = store.products.firstWhere((product) => product.id == id);
+    final updated = item.copyWith(clearFotoUrl: true);
+    _replace(store.products, id, updated);
+    return updated;
   }
 
   @override

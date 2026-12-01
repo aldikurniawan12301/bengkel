@@ -153,7 +153,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
     await _pumpBriefly(tester);
 
-    expect(find.text('Selamat datang kembali'), findsOneWidget);
+    expect(find.text('Masuk ke BengkelPintar'), findsOneWidget);
     expect(auth.session, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

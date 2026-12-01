@@ -16,11 +16,12 @@ import '../../core/widgets/app_horizontal_chip_list.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/app_search_bar.dart';
 import '../../core/widgets/blue_header.dart';
-import '../../core/widgets/category_icon.dart';
 import '../../core/widgets/circle_icon_button.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/floating_nav_bar.dart';
 import '../../core/widgets/loading_skeleton.dart';
+import '../../core/widgets/product_card.dart';
+import '../../core/widgets/product_image.dart';
 import '../../core/widgets/qty_stepper.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../data/models/jasa.dart';
@@ -48,9 +49,11 @@ class _CashierScreenState extends State<CashierScreen> {
   late Future<_CashierData> _future;
   late final TextEditingController _customer;
   late final TextEditingController _plate;
+  final _searchController = TextEditingController();
   String _query = '';
   String _category = 'Semua';
   bool _products = true;
+  bool _gridView = false;
 
   @override
   void initState() {
@@ -60,19 +63,14 @@ class _CashierScreenState extends State<CashierScreen> {
     if (widget.entry?.items != null) cart?.replace(widget.entry!.items!);
     _customer = TextEditingController(text: cart?.customerName ?? '');
     _plate = TextEditingController(text: cart?.plateNumber ?? '');
-    final productService = context.read<ProdukService>();
-    final serviceService = context.read<JasaService>();
-    _future = _load(productService, serviceService);
+    _future = _load();
   }
 
-  Future<_CashierData> _load(
-    ProdukService productService,
-    JasaService serviceService,
-  ) async {
+  Future<_CashierData> _load() async {
     final productService = context.read<ProdukService>();
     final serviceService = context.read<JasaService>();
-    final products = await productService.listProducts(query: _query);
-    final services = await serviceService.listServices(query: _query);
+    final products = await productService.listProducts();
+    final services = await serviceService.listServices();
     return _CashierData(products: products, services: services);
   }
 
@@ -80,13 +78,14 @@ class _CashierScreenState extends State<CashierScreen> {
   void dispose() {
     _customer.dispose();
     _plate.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  void _refresh() {
-    final productService = context.read<ProdukService>();
-    final serviceService = context.read<JasaService>();
-    setState(() => _future = _load(productService, serviceService));
+  Future<void> _refresh() async {
+    final next = _load();
+    setState(() => _future = next);
+    await next;
   }
 
   void _syncCustomer() => context.read<DraftCartController?>()?.setCustomer(
@@ -95,53 +94,25 @@ class _CashierScreenState extends State<CashierScreen> {
   );
 
   Future<void> _editCustomer() async {
-    final name = TextEditingController(text: _customer.text);
-    final plate = TextEditingController(text: _plate.text);
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showModalBottomSheet<_CustomerData>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          AppSpacing.lg,
-          AppSpacing.pageMargin,
-          AppInsets.bottom(sheetContext, extra: AppSpacing.lg),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('Data pelanggan', style: AppText.heading),
-            const SizedBox(height: AppSpacing.lg),
-            const Text('Nama pelanggan', style: AppText.label),
-            const SizedBox(height: AppSpacing.xs),
-            TextField(controller: name),
-            const SizedBox(height: AppSpacing.md),
-            const Text('Plat nomor', style: AppText.label),
-            const SizedBox(height: AppSpacing.xs),
-            TextField(
-              controller: plate,
-              textCapitalization: TextCapitalization.characters,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppButton.primary(
-              label: 'Simpan',
-              onPressed: () => Navigator.pop(sheetContext, true),
-            ),
-          ],
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSpacing.radiusLg),
         ),
       ),
+      builder: (_) => _CustomerSheet(
+        initialName: _customer.text,
+        initialPlate: _plate.text,
+      ),
     );
-    if (saved != true || !mounted) {
-      name.dispose();
-      plate.dispose();
+    if (saved == null || !mounted) {
       return;
     }
-    _customer.text = name.text;
-    _plate.text = plate.text;
+    _customer.text = saved.name;
+    _plate.text = saved.plate;
     _syncCustomer();
-    name.dispose();
-    plate.dispose();
     setState(() {});
   }
 
@@ -178,7 +149,7 @@ class _CashierScreenState extends State<CashierScreen> {
                     role == UserRole.admin
                         ? AppRoutes.productCatalog
                         : AppRoutes.transactions,
-                  ),
+                  ).then((_) => _refresh()),
                 ),
               ),
               Expanded(
@@ -186,118 +157,207 @@ class _CashierScreenState extends State<CashierScreen> {
                   future: _future,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const LoadingSkeleton();
+                      return const Padding(
+                        padding: AppSpacing.pageInsets,
+                        child: LoadingSkeleton(),
+                      );
                     }
                     if (snapshot.hasError) {
                       return Center(
-                        child: AppButton.secondary(
-                          label: 'Coba lagi',
-                          onPressed: _refresh,
+                        child: Padding(
+                          padding: AppSpacing.pageInsets,
+                          child: AppButton.secondary(
+                            label: 'Coba lagi',
+                            onPressed: _refresh,
+                          ),
                         ),
                       );
                     }
                     final data = snapshot.data ?? const _CashierData();
+                    final queryLower = _query.trim().toLowerCase();
                     final List<dynamic> visible = _products
                         ? <dynamic>[
                             ...data.products.where(
                               (item) =>
                                   item.aktif &&
                                   (_category == 'Semua' ||
-                                      item.kategoriNama == _category),
+                                      item.kategoriNama == _category) &&
+                                  (queryLower.isEmpty ||
+                                      item.nama.toLowerCase().contains(
+                                        queryLower,
+                                      )),
                             ),
                           ]
                         : <dynamic>[
-                            ...data.services.where((item) => item.aktif),
+                            ...data.services.where(
+                              (item) =>
+                                  item.aktif &&
+                                  (queryLower.isEmpty ||
+                                      item.nama.toLowerCase().contains(
+                                        queryLower,
+                                      )),
+                            ),
                           ];
-                    return ListView(
-                      padding: AppInsets.page(
-                        context,
-                        top: AppSpacing.contentTopGap,
-                        bottom: AppSpacing.bottomBarClearance + 88,
-                      ),
-                      children: [
-                        _CustomerCard(
-                          name: _customer.text,
-                          plate: _plate.text,
-                          onTap: _editCustomer,
+                    return RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: ListView(
+                        padding: AppInsets.page(
+                          context,
+                          top: AppSpacing.contentTopGap,
+                          bottom:
+                              AppSpacing.bottomBarClearance +
+                              MediaQuery.paddingOf(context).bottom +
+                              (cart.isEmpty ? AppSpacing.md : 76),
                         ),
-                        const SizedBox(height: AppSpacing.lg),
-                        _SegmentedCashier(
-                          products: _products,
-                          onChanged: (value) => setState(() {
-                            _products = value;
-                            _category = 'Semua';
-                          }),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        AppSearchBar(
-                          hintText: _products ? 'Cari produk' : 'Cari jasa',
-                          onChanged: (value) {
-                            _query = value;
-                            _refresh();
-                          },
-                        ),
-                        if (_products) ...[
+                        children: [
+                          _CustomerCard(
+                            name: _customer.text,
+                            plate: _plate.text,
+                            onTap: _editCustomer,
+                          ),
                           const SizedBox(height: AppSpacing.md),
-                          AppHorizontalChipList(
+                          _SegmentedCashier(
+                            products: _products,
+                            onChanged: (value) => setState(() {
+                              _products = value;
+                              _category = 'Semua';
+                            }),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Row(
                             children: [
-                              for (final category in {
-                                'Semua',
-                                ...data.products
-                                    .where((item) => item.aktif)
-                                    .map((item) => item.kategoriNama),
-                              })
-                                AppChip(
-                                  label: category,
-                                  selected: category == _category,
-                                  onSelected: (_) =>
-                                      setState(() => _category = category),
+                              Expanded(
+                                child: AppSearchBar(
+                                  controller: _searchController,
+                                  hintText: _products
+                                      ? 'Cari produk'
+                                      : 'Cari jasa',
+                                  onChanged: (value) =>
+                                      setState(() => _query = value),
                                 ),
+                              ),
+                              if (_products) ...[
+                                const SizedBox(width: AppSpacing.sm),
+                                CircleIconButton(
+                                  icon: _gridView
+                                      ? AppIcons.viewList
+                                      : AppIcons.gridView,
+                                  tooltip: _gridView
+                                      ? 'Tampilan daftar'
+                                      : 'Tampilan grid foto',
+                                  onHeader: true,
+                                  onPressed: () =>
+                                      setState(() => _gridView = !_gridView),
+                                ),
+                              ],
                             ],
                           ),
-                        ],
-                        const SizedBox(height: AppSpacing.md),
-                        if (visible.isEmpty)
-                          const EmptyState(
-                            title: 'Belum ada item',
-                            message: 'Coba kata kunci atau kategori lain.',
-                          )
-                        else if (_products)
-                          for (final product in visible)
-                            _CashierItemRow(
-                              name: product.nama,
-                              category: product.kategoriNama,
-                              description: 'Stok ${product.stok}',
-                              price: product.harga,
-                              quantity: cart.quantity('produk', product.id),
-                              stock: product.stok,
-                              disabled: product.stok == 0,
-                              onAdd: () => cart.add(
-                                'produk',
-                                product.id,
-                                price: product.harga,
-                                limit: product.stok,
-                              ),
-                              onQuantityChanged: (value) =>
-                                  cart.setQuantity('produk', product.id, value),
-                            )
-                        else
-                          for (final service in visible)
-                            _CashierItemRow(
-                              name: service.nama,
-                              category: null,
-                              description: 'Jasa',
-                              price: service.harga,
-                              quantity: cart.quantity('jasa', service.id),
-                              onAdd: () => cart.add(
-                                'jasa',
-                                service.id,
-                                price: service.harga,
-                              ),
-                              onQuantityChanged: (value) =>
-                                  cart.setQuantity('jasa', service.id, value),
+                          if (_products) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            AppHorizontalChipList(
+                              children: [
+                                for (final category in {
+                                  'Semua',
+                                  ...data.products
+                                      .where((item) => item.aktif)
+                                      .map((item) => item.kategoriNama),
+                                })
+                                  AppChip(
+                                    label: category,
+                                    selected: category == _category,
+                                    onSelected: (_) =>
+                                        setState(() => _category = category),
+                                  ),
+                              ],
                             ),
-                      ],
+                          ],
+                          const SizedBox(height: AppSpacing.md),
+                          if (visible.isEmpty)
+                            const EmptyState(
+                              title: 'Belum ada item',
+                              message: 'Coba kata kunci atau kategori lain',
+                            )
+                          else if (_products && _gridView)
+                            GridView.builder(
+                              padding: EdgeInsets.zero,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: visible.length,
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: AppSpacing.md,
+                                    crossAxisSpacing: AppSpacing.md,
+                                    mainAxisExtent: 252,
+                                  ),
+                              itemBuilder: (context, index) {
+                                final product = visible[index] as Produk;
+                                return ProductCard(
+                                  name: product.nama,
+                                  price: product.harga,
+                                  fotoUrl: product.fotoUrl,
+                                  category: product.kategoriNama,
+                                  stock: product.stok,
+                                  stockStatus: product.stok == 0
+                                      ? AppStatus.stokHabis
+                                      : product.stok <= product.stokMinimum
+                                      ? AppStatus.stokMenipis
+                                      : AppStatus.stokAman,
+                                  quantity: cart.quantity('produk', product.id),
+                                  minimumQuantity: 0,
+                                  onAdd: () => cart.add(
+                                    'produk',
+                                    product.id,
+                                    price: product.harga,
+                                    limit: product.stok,
+                                  ),
+                                  onQuantityChanged: (value) => cart
+                                      .setQuantity('produk', product.id, value),
+                                );
+                              },
+                            )
+                          else if (_products)
+                            for (final product in visible.cast<Produk>())
+                              _CashierItemRow(
+                                name: product.nama,
+                                fotoUrl: product.fotoUrl,
+                                category: product.kategoriNama,
+                                description: 'Stok ${product.stok}',
+                                price: product.harga,
+                                quantity: cart.quantity('produk', product.id),
+                                stock: product.stok,
+                                disabled: product.stok == 0,
+                                onAdd: () => cart.add(
+                                  'produk',
+                                  product.id,
+                                  price: product.harga,
+                                  limit: product.stok,
+                                ),
+                                onQuantityChanged: (value) => cart.setQuantity(
+                                  'produk',
+                                  product.id,
+                                  value,
+                                ),
+                              )
+                          else
+                            for (final service in visible.cast<Jasa>())
+                              _CashierItemRow(
+                                name: service.nama,
+                                fotoUrl: null,
+                                category: null,
+                                description: 'Jasa',
+                                price: service.harga,
+                                quantity: cart.quantity('jasa', service.id),
+                                onAdd: () => cart.add(
+                                  'jasa',
+                                  service.id,
+                                  price: service.harga,
+                                ),
+                                onQuantityChanged: (value) =>
+                                    cart.setQuantity('jasa', service.id, value),
+                              ),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -318,7 +378,9 @@ class _CashierScreenState extends State<CashierScreen> {
             alignment: Alignment.bottomCenter,
             child: FloatingNavBar(
               items: [for (final item in nav) item.label],
-              selectedIndex: 3,
+              selectedIndex: nav.indexWhere(
+                (item) => item.route == AppRoutes.cashier,
+              ),
               onSelected: (index) {
                 final route = nav[index].route;
                 if (route != AppRoutes.cashier) {
@@ -339,6 +401,95 @@ class _CashierData {
   final List<Jasa> services;
 }
 
+class _CustomerData {
+  const _CustomerData({required this.name, required this.plate});
+
+  final String name;
+  final String plate;
+}
+
+class _CustomerSheet extends StatefulWidget {
+  const _CustomerSheet({required this.initialName, required this.initialPlate});
+
+  final String initialName;
+  final String initialPlate;
+
+  @override
+  State<_CustomerSheet> createState() => _CustomerSheetState();
+}
+
+class _CustomerSheetState extends State<_CustomerSheet> {
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initialName,
+  );
+  late final TextEditingController _plate = TextEditingController(
+    text: widget.initialPlate,
+  );
+  String? _validationMessage;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _plate.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    final plate = _plate.text.trim();
+    if (name.isEmpty || plate.isEmpty) {
+      setState(() {
+        _validationMessage = 'Nama pelanggan dan plat nomor wajib diisi';
+      });
+      return;
+    }
+    Navigator.pop(context, _CustomerData(name: name, plate: plate));
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      AppSpacing.pageMargin,
+      AppSpacing.lg,
+      AppSpacing.pageMargin,
+      AppInsets.bottom(context, extra: AppSpacing.lg),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Data pelanggan', style: AppText.heading),
+        const SizedBox(height: AppSpacing.lg),
+        const Text('Nama pelanggan', style: AppText.label),
+        const SizedBox(height: AppSpacing.xs),
+        TextField(
+          controller: _name,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(hintText: 'Contoh: Pak Agus'),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        const Text('Plat nomor', style: AppText.label),
+        const SizedBox(height: AppSpacing.xs),
+        TextField(
+          controller: _plate,
+          textCapitalization: TextCapitalization.characters,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(hintText: 'Contoh: B 1234 ABC'),
+        ),
+        if (_validationMessage != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            _validationMessage!,
+            style: AppText.bodySmall.copyWith(color: AppColors.danger),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        AppButton.primary(label: 'Simpan', onPressed: _save),
+      ],
+    ),
+  );
+}
+
 class _CustomerCard extends StatelessWidget {
   const _CustomerCard({
     required this.name,
@@ -354,39 +505,68 @@ class _CustomerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = name.trim().isEmpty ? 'Pelanggan Umum' : name.trim();
     final detail = plate.trim().isEmpty ? null : plate.trim();
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        side: const BorderSide(color: AppColors.border),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: SizedBox(
-          height: AppSpacing.touchMin + AppSpacing.sm,
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
+            ),
             child: Row(
               children: [
-                const CircleAvatar(
-                  backgroundColor: AppColors.primarySoft,
-                  child: Icon(AppIcons.person, color: AppColors.primary),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  ),
+                  child: const Icon(
+                    AppIcons.person,
+                    size: AppSpacing.iconSmall,
+                    color: AppColors.primary,
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Text(
-                    detail == null ? title : '$title · $detail',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.body.copyWith(
-                      color: name.trim().isEmpty
-                          ? AppColors.textMuted
-                          : AppColors.textBody,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.subheading.copyWith(
+                          color: name.trim().isEmpty
+                              ? AppColors.textMuted
+                              : AppColors.textTitle,
+                        ),
+                      ),
+                      Text(
+                        detail ?? 'Ketuk untuk isi nama & plat nomor',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
-                const Icon(AppIcons.edit, color: AppColors.textMuted),
+                const Icon(
+                  AppIcons.edit,
+                  size: AppSpacing.iconSmall,
+                  color: AppColors.textMuted,
+                ),
               ],
             ),
           ),
@@ -402,36 +582,56 @@ class _SegmentedCashier extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: AppButton(
-          label: 'Produk',
-          variant: products
-              ? AppButtonVariant.primary
-              : AppButtonVariant.secondary,
-          onPressed: () => onChanged(true),
-          height: AppSpacing.inputHeight,
-        ),
-      ),
-      const SizedBox(width: AppSpacing.sm),
-      Expanded(
-        child: AppButton(
-          label: 'Jasa',
-          variant: products
-              ? AppButtonVariant.secondary
-              : AppButtonVariant.primary,
-          onPressed: () => onChanged(false),
-          height: AppSpacing.inputHeight,
-        ),
-      ),
-    ],
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppSpacing.xs),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceRaised,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Row(
+      children: [
+        for (final entry in [(true, 'Produk'), (false, 'Jasa')])
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(entry.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOutCubic,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: products == entry.$1
+                      ? AppColors.surface
+                      : AppColors.transparent,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  border: products == entry.$1
+                      ? Border.all(color: AppColors.border)
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  entry.$2,
+                  style: AppText.label.copyWith(
+                    color: products == entry.$1
+                        ? AppColors.textTitle
+                        : AppColors.textMuted,
+                    fontWeight: products == entry.$1
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
   );
 }
 
 class _CashierItemRow extends StatelessWidget {
   const _CashierItemRow({
     required this.name,
+    required this.fotoUrl,
     required this.category,
     required this.description,
     required this.price,
@@ -443,6 +643,7 @@ class _CashierItemRow extends StatelessWidget {
   });
 
   final String name;
+  final String? fotoUrl;
   final String? category;
   final String description;
   final int price;
@@ -455,22 +656,30 @@ class _CashierItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-    child: Material(
-      color: disabled ? AppColors.surfaceRaised : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        side: const BorderSide(color: AppColors.border),
+    child: Container(
+      decoration: BoxDecoration(
+        color: disabled ? AppColors.surfaceRaised : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(
+          color: quantity > 0 ? AppColors.primary : AppColors.border,
+          width: quantity > 0
+              ? AppSpacing.selectedBorderWidth
+              : AppSpacing.borderWidth,
+        ),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
-            CategoryIcon(
+            ProductImage(
+              fotoUrl: fotoUrl,
               category: category,
               service: stock == null,
-              size: AppSpacing.circleSmall,
+              size: 60,
+              borderRadius: AppSpacing.radiusMd,
             ),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,15 +690,29 @@ class _CashierItemRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppText.subheading,
                   ),
+                  const SizedBox(height: 2),
                   Text(description, style: AppText.bodySmall),
-                  Text(formatRupiah(price), style: AppText.body),
-                  if (disabled) const StatusBadge(status: AppStatus.stokHabis),
+                  const SizedBox(height: 2),
+                  Text(
+                    formatRupiah(price),
+                    style: AppText.transactionAmount.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  if (disabled) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    const StatusBadge(status: AppStatus.stokHabis),
+                  ],
                 ],
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             if (quantity > 0)
-              QtyStepper(value: quantity, onChanged: onQuantityChanged)
+              QtyStepper(
+                value: quantity,
+                minimum: 0,
+                onChanged: onQuantityChanged,
+              )
             else
               CircleIconButton(
                 icon: AppIcons.addRounded,
@@ -518,34 +741,49 @@ class _CartBar extends StatelessWidget {
     );
     return Material(
       color: AppColors.navy,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      elevation: 4,
+      shadowColor: AppColors.shadowStrong,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
           ),
           child: Row(
             children: [
               const Icon(
                 AppIcons.roundedShoppingCart,
+                size: AppSpacing.iconSmall,
                 color: AppColors.surface,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   '${cart.itemCount} item · ${formatRupiah(total)}',
-                  style: AppText.body.copyWith(color: AppColors.surface),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.subheading.copyWith(color: AppColors.surface),
                 ),
               ),
-              Text(
-                'Lihat Keranjang',
-                style: AppText.label.copyWith(color: AppColors.surface),
-              ),
               const SizedBox(width: AppSpacing.xs),
-              const Icon(AppIcons.chevronRight, color: AppColors.surface),
+              Flexible(
+                flex: 0,
+                child: Text(
+                  'Lihat Keranjang',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.label.copyWith(color: AppColors.surface),
+                ),
+              ),
+              const SizedBox(width: 2),
+              const Icon(
+                AppIcons.chevronRight,
+                size: AppSpacing.iconSmall,
+                color: AppColors.surface,
+              ),
             ],
           ),
         ),

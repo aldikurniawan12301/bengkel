@@ -34,9 +34,10 @@ class _DiagnosisStatisticsScreenState extends State<DiagnosisStatisticsScreen> {
       backgroundColor: AppColors.background,
       body: Column(
         children: [
-          const BlueHeader(
+          BlueHeader(
             title: 'Statistik Diagnosis',
             type: BlueHeaderType.h4,
+            onBack: () => Navigator.maybePop(context),
           ),
           Expanded(
             child: FutureBuilder<StatistikDiagnosis>(
@@ -47,7 +48,7 @@ class _DiagnosisStatisticsScreenState extends State<DiagnosisStatisticsScreen> {
                 }
                 if (snap.hasError) {
                   return ErrorState(
-                    message: 'Statistik diagnosis belum dapat dimuat.',
+                    message: 'Statistik diagnosis belum dapat dimuat',
                     onRetry: () => setState(_reload),
                   );
                 }
@@ -55,13 +56,18 @@ class _DiagnosisStatisticsScreenState extends State<DiagnosisStatisticsScreen> {
                 if (data.items.isEmpty) {
                   return const Center(
                     child: Text(
-                      'Belum ada statistik diagnosis.',
+                      'Belum ada statistik diagnosis',
                       style: AppText.body,
                     ),
                   );
                 }
                 return ListView(
-                  padding: AppSpacing.pageInsets,
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.pageMargin,
+                    AppSpacing.contentTopGap,
+                    AppSpacing.pageMargin,
+                    AppSpacing.xl,
+                  ),
                   children: [
                     DiagnosisDonutChart(
                       values: {
@@ -70,12 +76,15 @@ class _DiagnosisStatisticsScreenState extends State<DiagnosisStatisticsScreen> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     for (final entry in data.items)
-                      ListCard(
-                        title: entry.nama,
-                        subtitle: '${entry.jumlah} diagnosis',
-                        trailing: Text(
-                          '${(entry.persentase * 100).round()}%',
-                          style: AppText.subheading,
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: ListCard(
+                          title: entry.nama,
+                          subtitle: '${entry.jumlah} diagnosis',
+                          trailing: Text(
+                            '${(entry.persentase * 100).round()}%',
+                            style: AppText.transactionAmount,
+                          ),
                         ),
                       ),
                   ],

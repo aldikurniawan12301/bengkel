@@ -342,8 +342,21 @@ class _DraftScreenState extends State<DraftScreen> {
               ListCard(
                 title: _customerDisplay,
                 subtitle: _plate.text.trim().isEmpty
-                    ? null
+                    ? 'Pelanggan bengkel'
                     : _plate.text.trim(),
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  ),
+                  child: const Icon(
+                    AppIcons.person,
+                    color: AppColors.primary,
+                    size: AppSpacing.iconSmall,
+                  ),
+                ),
               ),
               if (_transaction.riwayatDiagnosisId != null)
                 Padding(
@@ -374,50 +387,83 @@ class _DraftScreenState extends State<DraftScreen> {
                     child: ListCard(
                       title: item.nama,
                       subtitle:
-                          '${item.jumlah} x ${formatRupiah(item.hargaSatuan)}',
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            formatRupiah(item.subtotal),
-                            style: AppText.subheading.copyWith(
-                              color: AppColors.textTitle,
-                            ),
-                          ),
-                        ],
+                          '${item.jumlah} × ${formatRupiah(item.hargaSatuan)}',
+                      trailing: Text(
+                        formatRupiah(item.subtotal),
+                        style: AppText.transactionAmount.copyWith(
+                          color: AppColors.primary,
+                        ),
                       ),
                       footer: _isFinal
                           ? null
                           : Row(
                               children: [
-                                Expanded(
-                                  child: Text(
-                                    '${formatRupiah(item.hargaSatuan)} / item',
-                                    style: AppText.bodySmall,
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceRaised,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      item.tipe == 'jasa' ? 'Jasa' : 'Produk',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.bodySmall,
+                                    ),
                                   ),
                                 ),
-                                QtyStepper(
-                                  value: item.jumlah,
-                                  onChanged: (value) =>
-                                      _changeQuantity(item, value),
-                                ),
-                                IconButton(
-                                  onPressed: () => _removeItem(item),
-                                  tooltip: 'Hapus item',
-                                  icon: const Icon(AppIcons.delete),
-                                  color: AppColors.textMuted,
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  flex: 2,
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          QtyStepper(
+                                            value: item.jumlah,
+                                            onChanged: (value) =>
+                                                _changeQuantity(item, value),
+                                          ),
+                                          const SizedBox(width: AppSpacing.xs),
+                                          IconButton(
+                                            onPressed: () => _removeItem(item),
+                                            tooltip: 'Hapus item',
+                                            padding: EdgeInsets.zero,
+                                            constraints:
+                                                const BoxConstraints.tightFor(
+                                                  width: 36,
+                                                  height: 36,
+                                                ),
+                                            icon: const Icon(
+                                              AppIcons.delete,
+                                              color: AppColors.danger,
+                                              size: AppSpacing.iconSmall,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                     ),
                   ),
-              ListCard(
-                title: 'Total',
-                trailing: Text(
-                  formatRupiah(_total),
-                  style: AppText.metric.copyWith(color: AppColors.textTitle),
+              if (_isFinal)
+                ListCard(
+                  title: 'Total',
+                  trailing: Text(
+                    formatRupiah(_total),
+                    style: AppText.metric.copyWith(color: AppColors.textTitle),
+                  ),
                 ),
-              ),
             ],
           ),
         ),

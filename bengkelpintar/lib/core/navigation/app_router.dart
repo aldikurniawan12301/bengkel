@@ -81,7 +81,9 @@ abstract final class AppRouter {
       return DiagnosisResultScreen(result: arguments);
     }
     if (routeName == AppRoutes.transactions) {
-      return const TransactionListScreen();
+      return TransactionListScreen(
+        initialQuery: arguments is String ? arguments : null,
+      );
     }
     if (routeName == AppRoutes.cashier) {
       final entry = arguments is CashierEntry ? arguments : null;

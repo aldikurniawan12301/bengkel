@@ -22,13 +22,14 @@ class CategoryIcon extends StatelessWidget {
     width: size ?? (service ? 44 : AppSpacing.productIcon),
     height: size ?? (service ? 44 : AppSpacing.productIcon),
     decoration: BoxDecoration(
-      color: AppColors.primarySoft,
+      color: AppColors.surfaceRaised,
       shape: service ? BoxShape.circle : BoxShape.rectangle,
-      borderRadius: service ? null : BorderRadius.circular(AppSpacing.radiusMd),
+      borderRadius: service ? null : BorderRadius.circular(AppSpacing.radiusSm),
+      border: Border.all(color: AppColors.border),
     ),
     child: Icon(
       service ? AppIcons.handymanRounded : CategoryIcon.forCategory(category),
-      color: AppColors.primary,
+      color: AppColors.textMuted,
       size: service ? AppSpacing.iconSmall : AppSpacing.icon,
     ),
   );

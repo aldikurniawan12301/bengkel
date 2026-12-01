@@ -21,7 +21,11 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color, soft) = switch (status) {
-      AppStatus.draft => ('Draft', AppColors.warning, AppColors.warningSoft),
+      AppStatus.draft => (
+        'Draft',
+        AppColors.warningText,
+        AppColors.warningSoft,
+      ),
       AppStatus.finalised => (
         'Final',
         AppColors.success,
@@ -30,8 +34,8 @@ class StatusBadge extends StatelessWidget {
       AppStatus.aktif => ('Aktif', AppColors.success, AppColors.successSoft),
       AppStatus.nonaktif => (
         'Nonaktif',
-        AppColors.disabled,
-        AppColors.primarySoft,
+        AppColors.textMuted,
+        AppColors.surfaceRaised,
       ),
       AppStatus.stokAman => (
         'Stok aman',
@@ -40,7 +44,7 @@ class StatusBadge extends StatelessWidget {
       ),
       AppStatus.stokMenipis => (
         'Stok menipis',
-        AppColors.warning,
+        AppColors.warningText,
         AppColors.warningSoft,
       ),
       AppStatus.stokHabis => (
@@ -51,18 +55,31 @@ class StatusBadge extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
+        horizontal: 6,
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
         color: soft,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
-        label,
-        style: AppText.label.copyWith(
-          color: color == AppColors.disabled ? AppColors.textMuted : color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.label.copyWith(color: color),
+            ),
+          ),
+        ],
       ),
     );
   }

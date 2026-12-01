@@ -54,96 +54,51 @@ class MyApp extends StatelessWidget {
           final roleProvider = context.read<RoleProvider>();
           final config = configSnapshot.data;
           if (config == null) {
-            return MaterialApp(
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light,
-              home: const SplashScreen(checkSession: false),
-            );
+            return _app(roleProvider, const SplashScreen(checkSession: false));
           }
-
-          return MultiProvider(
-            providers: [
-              ChangeNotifierProvider<ServerConfig>.value(value: config),
-              ChangeNotifierProvider(create: (_) => DraftCartController()),
-              Provider<ApiClient>(
-                create: (_) {
-                  final client = ApiClient(
-                    baseUrlProvider: () => config.effectiveUrl,
-                  );
-                  // Callback untuk error jaringan menggunakan navigatorKey
-                  client.onUnauthorized = () {
-                    _navigateToLogin();
-                  };
-                  client.onForbidden = () {
-                    _navigateToAccessDenied();
-                  };
-                  client.onNetworkError = () {
-                    _navigateToServerUnreachable();
-                  };
-                  return client;
-                },
-              ),
-              // Services menggunakan API
-              Provider<AuthService>(
-                create: (ctx) => ApiAuthService(ctx.read<ApiClient>()),
-              ),
-              Provider<ServerService>(
-                create: (ctx) => ApiServerService(ctx.read<ApiClient>()),
-              ),
-              Provider<DiagnosisService>(
-                create: (ctx) => ApiDiagnosisService(ctx.read<ApiClient>()),
-              ),
-              Provider<ProdukService>(
-                create: (ctx) => ApiProdukService(ctx.read<ApiClient>()),
-              ),
-              Provider<JasaService>(
-                create: (ctx) => ApiJasaService(ctx.read<ApiClient>()),
-              ),
-              Provider<TransaksiService>(
-                create: (ctx) => ApiTransaksiService(ctx.read<ApiClient>()),
-              ),
-              Provider<LaporanService>(
-                create: (ctx) => ApiLaporanService(ctx.read<ApiClient>()),
-              ),
-              Provider<PenggunaService>(
-                create: (ctx) => ApiPenggunaService(ctx.read<ApiClient>()),
-              ),
-              Provider<KerusakanService>(
-                create: (ctx) => ApiKerusakanService(ctx.read<ApiClient>()),
-              ),
-              Provider<KategoriService>(
-                create: (ctx) => ApiKategoriService(ctx.read<ApiClient>()),
-              ),
-              Provider<PengaturanBengkelService>(
-                create: (ctx) =>
-                    ApiPengaturanBengkelService(ctx.read<ApiClient>()),
-              ),
-            ],
-            child: _app(roleProvider, const SplashScreen()),
-          );
+          return _app(roleProvider, const SplashScreen(), config: config);
         },
       ),
     );
   }
 
-  MaterialApp _app(RoleProvider roleProvider, Widget home) => MaterialApp(
-    navigatorKey: navigatorKey,
-    title: 'BengkelPintar',
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.light,
-    home: home,
-    builder: (context, child) => AppViewport(child: child!),
-    onGenerateRoute: (settings) =>
-        AppRouter.onGenerateRoute(settings, roleProvider.role),
-  );
+  MaterialApp _app(
+    RoleProvider roleProvider,
+    Widget home, {
+    ServerConfig? config,
+  }) {
+    return MaterialApp(
+      navigatorKey: navigatorKey,
+      title: 'BengkelPintar',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      home: home,
+      builder: (context, child) {
+        final viewport = AppViewport(child: child!);
+        if (config == null) return viewport;
+
+        return _ApiServicesScope(
+          config: config,
+          onUnauthorized: _navigateToLogin,
+          onForbidden: _navigateToAccessDenied,
+          onNetworkError: _navigateToServerUnreachable,
+          child: viewport,
+        );
+      },
+      onGenerateRoute: (settings) =>
+          AppRouter.onGenerateRoute(settings, roleProvider.role),
+    );
+  }
 
   /// Navigasi ke layar login saat token kedaluwarsa.
   void _navigateToLogin() {
     final context = navigatorKey.currentContext;
     if (context == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Navigator.of(context, rootNavigator: true)
-          .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
     });
   }
 
@@ -164,4 +119,54 @@ class MyApp extends StatelessWidget {
       Navigator.of(context).pushNamed(AppRoutes.serverUnreachable);
     });
   }
+}
+
+class _ApiServicesScope extends StatefulWidget {
+  const _ApiServicesScope({
+    required this.config,
+    required this.onUnauthorized,
+    required this.onForbidden,
+    required this.onNetworkError,
+    required this.child,
+  });
+
+  final ServerConfig config;
+  final VoidCallback onUnauthorized;
+  final VoidCallback onForbidden;
+  final VoidCallback onNetworkError;
+  final Widget child;
+
+  @override
+  State<_ApiServicesScope> createState() => _ApiServicesScopeState();
+}
+
+class _ApiServicesScopeState extends State<_ApiServicesScope> {
+  late final ApiClient _client =
+      ApiClient(baseUrlProvider: () => widget.config.effectiveUrl)
+        ..onUnauthorized = widget.onUnauthorized
+        ..onForbidden = widget.onForbidden
+        ..onNetworkError = widget.onNetworkError;
+
+  @override
+  Widget build(BuildContext context) => MultiProvider(
+    providers: [
+      ChangeNotifierProvider<ServerConfig>.value(value: widget.config),
+      ChangeNotifierProvider(create: (_) => DraftCartController()),
+      Provider<ApiClient>.value(value: _client),
+      Provider<AuthService>(create: (_) => ApiAuthService(_client)),
+      Provider<ServerService>(create: (_) => ApiServerService(_client)),
+      Provider<DiagnosisService>(create: (_) => ApiDiagnosisService(_client)),
+      Provider<ProdukService>(create: (_) => ApiProdukService(_client)),
+      Provider<JasaService>(create: (_) => ApiJasaService(_client)),
+      Provider<TransaksiService>(create: (_) => ApiTransaksiService(_client)),
+      Provider<LaporanService>(create: (_) => ApiLaporanService(_client)),
+      Provider<PenggunaService>(create: (_) => ApiPenggunaService(_client)),
+      Provider<KerusakanService>(create: (_) => ApiKerusakanService(_client)),
+      Provider<KategoriService>(create: (_) => ApiKategoriService(_client)),
+      Provider<PengaturanBengkelService>(
+        create: (_) => ApiPengaturanBengkelService(_client),
+      ),
+    ],
+    child: widget.child,
+  );
 }

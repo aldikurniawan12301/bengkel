@@ -73,6 +73,12 @@ class _Products implements ProdukService {
   );
   @override
   Future<List<MutasiStok>> listStockMovements(int id) async => const [];
+  @override
+  Future<Produk> uploadProductPhoto(int id, String filePath) async =>
+      throw StateError('not used');
+  @override
+  Future<Produk> deleteProductPhoto(int id) async =>
+      throw StateError('not used');
 }
 
 class _Services implements JasaService {

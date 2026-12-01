@@ -13,4 +13,7 @@ JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "") or 480)
 API_KEY = os.getenv("API_KEY", "")
 MODEL_DIR = os.getenv("MODEL_DIR", "")
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "")
+UPLOADS_DIR = Path(
+    os.getenv("UPLOADS_DIR", str(Path(__file__).resolve().parent.parent / "uploads"))
+)
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]

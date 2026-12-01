@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_icons.dart';
-
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
 import 'app_scaffold.dart';
@@ -24,7 +23,17 @@ class AppDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final field = InkWell(
+    DropdownMenuItem<T>? selectedItem;
+    if (value != null) {
+      for (final item in items) {
+        if (item.value == value) {
+          selectedItem = item;
+          break;
+        }
+      }
+    }
+
+    return InkWell(
       onTap: onChanged == null
           ? null
           : () async {
@@ -37,17 +46,21 @@ class AppDropdown<T> extends StatelessWidget {
                   ),
                 ),
                 builder: (context) => AppSheetPadding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageMargin,
+                    AppSpacing.md,
+                    AppSpacing.pageMargin,
+                    AppSpacing.xl,
+                  ),
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: AppSpacing.xxl,
-                          height: AppSpacing.xs,
+                          width: 40,
+                          height: 4,
                           decoration: BoxDecoration(
-                            color: AppColors.border,
+                            color: AppColors.borderStrong,
                             borderRadius: BorderRadius.circular(
                               AppSpacing.radiusFull,
                             ),
@@ -55,11 +68,18 @@ class AppDropdown<T> extends StatelessWidget {
                         ),
                         const SizedBox(height: AppSpacing.lg),
                         Text(label ?? hint, style: AppText.heading),
-                        const SizedBox(height: AppSpacing.sm),
+                        const SizedBox(height: AppSpacing.md),
                         ...items
                             .where((item) => item.value != null)
                             .map(
                               (item) => ListTile(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.radiusMd,
+                                  ),
+                                ),
+                                selected: item.value == value,
+                                selectedTileColor: AppColors.primarySoft,
                                 title: item.child,
                                 trailing: item.value == value
                                     ? const Icon(
@@ -79,10 +99,11 @@ class AppDropdown<T> extends StatelessWidget {
             },
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: InputDecorator(
-        isEmpty: value == null,
+        isEmpty: false,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: AppText.bodySmall,
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          labelStyle: AppText.bodySmall.copyWith(color: AppColors.textMuted),
           filled: true,
           fillColor: AppColors.surface,
           border: OutlineInputBorder(
@@ -95,27 +116,30 @@ class AppDropdown<T> extends StatelessWidget {
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
-            vertical: AppSpacing.lg,
+            vertical: AppSpacing.md,
           ),
         ),
         child: Row(
           children: [
             Expanded(
-              child: value == null
+              child: selectedItem == null
                   ? Text(
                       hint,
                       style: AppText.body.copyWith(color: AppColors.textMuted),
                     )
-                  : items.firstWhere((item) => item.value == value).child,
+                  : DefaultTextStyle(
+                      style: AppText.body.copyWith(color: AppColors.textTitle),
+                      child: selectedItem.child,
+                    ),
             ),
             const Icon(
               AppIcons.keyboardArrowDownRounded,
               color: AppColors.textMuted,
+              size: 20,
             ),
           ],
         ),
       ),
     );
-    return field;
   }
 }
