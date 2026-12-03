@@ -87,8 +87,8 @@ Ada dua jalur. Jalur A paling cepat (tanpa server) untuk melihat tampilan & alur
 ### Jalur A — Aplikasi saja (mode mock, tanpa server)
 
 ```bash
-git clone https://github.com/aldikurniawan12301/bengkel
-cd bengkel/bengkelpintar
+git clone https://github.com/ennuiii-starlium/bengkel-pintar
+cd bengkel-pintar/bengkelpintar
 ```
 
 ```bash
